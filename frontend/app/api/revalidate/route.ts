@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
       revalidatePath("/about");
       revalidatePath("/projects");
       revalidatePath("/projects/[slug]", "page");
+      revalidatePath("/services");
       revalidatePath("/journey");
       revalidatePath("/contact");
     } else {

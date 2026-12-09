@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/seo";
 import { getProjects } from "@/lib/api";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseRoutes = ["", "/about", "/projects", "/journey", "/contact"];
+  const baseRoutes = ["", "/about", "/projects", "/services", "/journey", "/contact"];
   const now = new Date();
 
   // Static core routes

@@ -191,6 +191,57 @@ export const contactFaqJsonLd = {
 };
 
 /**
+ * JSON-LD Schema: FAQPage for Services Page
+ * Grounded strictly in Real Content (Hard Rule 2)
+ */
+export const servicesFaqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: [
+    {
+      "@type": "Question",
+      name: "How do I pay?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "$50 advance via PayPal to start, $49 when your website is live. PayPal protects your payment.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "How long does it take?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "1–2 days after I have your details.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "What do you need from me?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Your business name, services and prices, a few photos, and your WhatsApp number.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "What if I don't like the design?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Two revisions are included — and if you want something completely different, I can build you a fully custom website.",
+      },
+    },
+    {
+      "@type": "Question",
+      name: "Do I own the website?",
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: "Yes — it is yours, with your business name and your content.",
+      },
+    },
+  ],
+};
+
+/**
  * Helper to construct complete, consistent metadata for each Next.js route
  */
 export function constructMetadata({

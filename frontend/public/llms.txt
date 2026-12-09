@@ -11,6 +11,7 @@ Specializing in React, Next.js, TypeScript, JavaScript, Node.js, Express.js, Mon
 - [Home](https://kohinoorsingh.netlify.app/)
 - [About](https://kohinoorsingh.netlify.app/about)
 - [Projects](https://kohinoorsingh.netlify.app/projects)
+- [Services](https://kohinoorsingh.netlify.app/services)
 - [Journey](https://kohinoorsingh.netlify.app/journey)
 - [Contact](https://kohinoorsingh.netlify.app/contact)
 
