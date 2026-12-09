@@ -71,6 +71,54 @@ export interface JourneyData {
   visible?: boolean;
 }
 
+export interface ServiceProcessStepData {
+  step: number;
+  title: string;
+  description: string;
+}
+
+export interface ServiceFaqData {
+  question: string;
+  answer: string;
+}
+
+export interface ServiceSettingsData {
+  heroEyebrow: string;
+  heroTitle: string;
+  heroHighlightWord: string;
+  heroSubtitle: string;
+  priceBadge: string;
+  includedTitle: string;
+  includedItems: string[];
+  processTitle: string;
+  processSteps: ServiceProcessStepData[];
+  pricingTitle: string;
+  pricingTotal: string;
+  pricingAdvance: string;
+  pricingOnDelivery: string;
+  pricingIncludes: string[];
+  pricingDomainNote: string;
+  pricingLaunchNote: string;
+  faqTitle: string;
+  faqs: ServiceFaqData[];
+  aboutLine: string;
+  ctaTitle: string;
+  ctaSubtitle: string;
+  instagramUrl: string;
+  contactUrl: string;
+}
+
+export interface ServiceDemoData {
+  _id?: string;
+  title: string;
+  category: string;
+  description: string;
+  liveUrl: string;
+  order: number;
+  featured: boolean;
+  visible?: boolean;
+}
+
 // Verified real content fallbacks if DB is empty or backend is unreachable during static builds
 export const FALLBACK_SITE: SiteSettingsData = {
   name: "Kohinoor Singh",
@@ -194,6 +242,87 @@ export const FALLBACK_JOURNEY: JourneyData[] = [
   },
 ];
 
+export const FALLBACK_SERVICES: ServiceSettingsData = {
+  heroEyebrow: "SERVICES",
+  heroTitle: "Your business deserves a real website.",
+  heroHighlightWord: "real",
+  heroSubtitle:
+    "A fast, modern website for your salon, cafe, clinic, gym or shop — customised with your business name, services and photos, live in 1–2 days.",
+  priceBadge: "$99 total",
+  includedTitle: "What's included",
+  includedItems: [
+    "Mobile-perfect design that looks great on phones",
+    "Your services and prices",
+    "WhatsApp and call buttons",
+    "Google Map to your shop",
+    "Booking / enquiry form",
+    "Fast loading",
+    "Your photos and branding",
+  ],
+  processTitle: "How it works",
+  processSteps: [
+    {
+      step: 1,
+      title: "DM me on Instagram",
+      description: "Tell me about your business.",
+    },
+    {
+      step: 2,
+      title: "Pick a demo you like",
+      description: "Choose any of the live demos below.",
+    },
+    {
+      step: 3,
+      title: "I customise it",
+      description: "Your name, services, prices, photos and timings.",
+    },
+    {
+      step: 4,
+      title: "You go live in 1–2 days",
+      description: "Your website, live on the internet.",
+    },
+  ],
+  pricingTitle: "Pricing",
+  pricingTotal: "$99 total",
+  pricingAdvance: "$50 advance via PayPal to start",
+  pricingOnDelivery: "$49 when your website is live",
+  pricingIncludes: ["1-page custom website", "2 revisions included"],
+  pricingDomainNote:
+    "Domain not included — bring your own domain, or ask me to help you get one.",
+  pricingLaunchNote: "$99 is the launch price for early clients.",
+  faqTitle: "Questions, answered",
+  faqs: [
+    {
+      question: "How do I pay?",
+      answer:
+        "$50 advance via PayPal to start, $49 when your website is live. PayPal protects your payment.",
+    },
+    {
+      question: "How long does it take?",
+      answer: "1–2 days after I have your details.",
+    },
+    {
+      question: "What do you need from me?",
+      answer:
+        "Your business name, services and prices, a few photos, and your WhatsApp number.",
+    },
+    {
+      question: "What if I don't like the design?",
+      answer:
+        "Two revisions are included — and if you want something completely different, I can build you a fully custom website.",
+    },
+    {
+      question: "Do I own the website?",
+      answer: "Yes — it is yours, with your business name and your content.",
+    },
+  ],
+  aboutLine: "Hi, I'm Kohinoor — a web developer from India.",
+  ctaTitle: "Ready for your website?",
+  ctaSubtitle: "DM @digital_kohinoor on Instagram to start.",
+  instagramUrl: "https://www.instagram.com/digital_kohinoor/",
+  contactUrl: "/contact",
+};
+
 /**
  * Generic public fetcher (no credentials, 60s revalidation)
  */
@@ -269,6 +398,15 @@ export async function getProjectBySlug(slug: string): Promise<ProjectData | null
 export async function getJourney(): Promise<JourneyData[]> {
   const journey = await fetchPublic<JourneyData[]>("journey", FALLBACK_JOURNEY);
   return journey && journey.length > 0 ? journey : FALLBACK_JOURNEY;
+}
+
+export async function getServicesSettings(): Promise<ServiceSettingsData> {
+  return fetchPublic<ServiceSettingsData>("services", FALLBACK_SERVICES);
+}
+
+export async function getServiceDemos(): Promise<ServiceDemoData[]> {
+  const demos = await fetchPublic<ServiceDemoData[]>("services/demos", []);
+  return Array.isArray(demos) ? demos : [];
 }
 
 /**
