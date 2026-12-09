@@ -14,7 +14,10 @@ import ServiceSettings, {
   DEFAULT_PAYMENT_INTERNATIONAL,
   DEFAULT_PRICING_NOTE,
 } from "../models/ServiceSettings";
-import ServiceDemo, { serviceDemoZodSchema } from "../models/ServiceDemo";
+import ServiceDemo, {
+  DEMO_CATEGORIES,
+  serviceDemoZodSchema,
+} from "../models/ServiceDemo";
 import ServiceSubCategory, {
   serviceSubCategoryZodSchema,
   serviceSubCategoryUpdateZodSchema,
@@ -47,6 +50,14 @@ const ensureDbConnected = async (): Promise<void> => {
 
 const escapeRegex = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const isValidDemoCategory = async (category: string): Promise<boolean> => {
+  const totalSubCount = await ServiceSubCategory.countDocuments();
+  if (totalSubCount > 0) {
+    return Boolean(await ServiceSubCategory.exists({ slug: category }));
+  }
+  return (DEMO_CATEGORIES as readonly string[]).includes(category);
+};
 
 // Verified Real Content defaults (returned if ServiceSettings document does not exist yet)
 const DEFAULT_SERVICE_SETTINGS = {
@@ -169,11 +180,8 @@ router.post("/services/demos", async (req: Request, res: Response) => {
 
     const data = parseResult.data;
 
-    // Validate category exists in ServiceSubCategory collection
-    const categoryExists = await ServiceSubCategory.exists({
-      slug: data.category,
-    });
-    if (!categoryExists) {
+    // Validate category against ServiceSubCategory collection, or DEMO_CATEGORIES fallback if unseeded
+    if (!(await isValidDemoCategory(data.category))) {
       return res.status(400).json({ error: "Invalid category" });
     }
 
@@ -273,11 +281,8 @@ router.put("/services/demos/:id", async (req: Request, res: Response) => {
 
     const data = parseResult.data;
 
-    // Validate category exists in ServiceSubCategory collection
-    const categoryExists = await ServiceSubCategory.exists({
-      slug: data.category,
-    });
-    if (!categoryExists) {
+    // Validate category against ServiceSubCategory collection, or DEMO_CATEGORIES fallback if unseeded
+    if (!(await isValidDemoCategory(data.category))) {
       return res.status(400).json({ error: "Invalid category" });
     }
 
