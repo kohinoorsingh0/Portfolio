@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, FormEvent } from "react";
+import Link from "next/link";
 import AdminShell from "@/components/admin/AdminShell";
 import { triggerRevalidation } from "@/lib/api";
 
@@ -574,16 +575,25 @@ export default function AdminServicesSettingsPage() {
   return (
     <AdminShell>
       {/* Page Header */}
-      <div className="mb-8 sm:mb-10">
-        <span className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-royal dark:text-[#7888FF] mb-2 block select-none">
-          SERVICES PAGE CMS
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-ink dark:text-cream">
-          Services Settings
-        </h1>
-        <p className="text-muted dark:text-[#A8A8B8] text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
-          Edit the copy, included deliverables, process steps, pricing details, FAQs, and CTA links shown on the Services page.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 sm:mb-10">
+        <div>
+          <span className="font-mono text-xs font-bold uppercase tracking-[0.14em] text-royal dark:text-[#7888FF] mb-2 block select-none">
+            SERVICES PAGE CMS
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-ink dark:text-cream">
+            Services Settings
+          </h1>
+          <p className="text-muted dark:text-[#A8A8B8] text-sm sm:text-base mt-2 max-w-2xl leading-relaxed">
+            Edit the copy, included deliverables, process steps, pricing details, FAQs, and CTA links shown on the Services page.
+          </p>
+        </div>
+
+        <Link
+          href="/admin/services/demos"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-full bg-coral hover:bg-[#E84E2E] text-white font-semibold text-sm transition-all duration-200 shadow-sm shrink-0 select-none"
+        >
+          Manage live demos →
+        </Link>
       </div>
 
       {/* Notifications */}

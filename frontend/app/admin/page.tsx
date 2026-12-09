@@ -9,6 +9,7 @@ interface DashboardCounts {
   skills: number | string;
   journey: number | string;
   messages: number | string;
+  demos: number | string;
 }
 
 export default function AdminDashboardPage() {
@@ -17,6 +18,7 @@ export default function AdminDashboardPage() {
     skills: "—",
     journey: "—",
     messages: "—",
+    demos: "—",
   });
   const [loading, setLoading] = useState(true);
 
@@ -28,11 +30,12 @@ export default function AdminDashboardPage() {
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
       try {
-        const [projRes, skillRes, journeyRes, msgRes] = await Promise.all([
+        const [projRes, skillRes, journeyRes, msgRes, demosRes] = await Promise.all([
           fetch(`${apiUrl.replace(/\/$/, "")}/projects`).catch(() => null),
           fetch(`${apiUrl.replace(/\/$/, "")}/skills`).catch(() => null),
           fetch(`${apiUrl.replace(/\/$/, "")}/journey`).catch(() => null),
           fetch(`${apiUrl.replace(/\/$/, "")}/admin/messages`, { credentials: "include" }).catch(() => null),
+          fetch(`${apiUrl.replace(/\/$/, "")}/services/demos`).catch(() => null),
         ]);
 
         const newCounts: DashboardCounts = {
@@ -40,6 +43,7 @@ export default function AdminDashboardPage() {
           skills: "—",
           journey: "—",
           messages: "—",
+          demos: "—",
         };
 
         if (projRes && projRes.ok) {
@@ -69,6 +73,13 @@ export default function AdminDashboardPage() {
             newCounts.messages = data.unreadCount;
           } else if (Array.isArray(data?.messages)) {
             newCounts.messages = data.messages.length;
+          }
+        }
+
+        if (demosRes && demosRes.ok) {
+          const data = await demosRes.json().catch(() => null);
+          if (Array.isArray(data)) {
+            newCounts.demos = data.length;
           }
         }
 
@@ -119,6 +130,13 @@ export default function AdminDashboardPage() {
       description: "Contact inquiries",
       href: "/admin/messages",
       badge: "INBOX",
+    },
+    {
+      title: "Live Demos",
+      count: counts.demos,
+      description: "Services showcase",
+      href: "/admin/services/demos",
+      badge: "SERVICES",
     },
   ];
 
