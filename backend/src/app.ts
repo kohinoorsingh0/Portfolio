@@ -10,6 +10,7 @@ import adminProjectsRoutes from "./routes/adminProjects";
 import adminUploadRoutes from "./routes/adminUpload";
 import adminJourneyRoutes from "./routes/adminJourney";
 import adminMessagesRoutes from "./routes/adminMessages";
+import adminServicesRoutes from "./routes/adminServices";
 import { adminRateLimiter } from "./middleware/rateLimit";
 
 const app = express();
@@ -86,6 +87,9 @@ app.use("/api/admin", adminJourneyRoutes);
 
 // Admin Messages APIs
 app.use("/api/admin", adminMessagesRoutes);
+
+// Admin Services & Demos APIs
+app.use("/api/admin", adminServicesRoutes);
 
 // Health check endpoint
 app.get("/health", (_req: Request, res: Response) => {
