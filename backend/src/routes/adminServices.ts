@@ -391,8 +391,17 @@ router.get("/services/sub-categories", async (_req: Request, res: Response) => {
 
 /**
  * POST /api/admin/services/sub-categories
- * Creates a new service sub-category
+ * Creates a new service sub-category from { name } only (slug + order auto-generated on server)
  */
+const deriveSubCategorySlug = (name: string): string =>
+  name
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 router.post("/services/sub-categories", async (req: Request, res: Response) => {
   try {
     const parseResult = serviceSubCategoryZodSchema.safeParse(req.body);
@@ -403,17 +412,37 @@ router.post("/services/sub-categories", async (req: Request, res: Response) => {
       });
     }
 
-    await ensureDbConnected();
-    const data = parseResult.data;
-
-    const existing = await ServiceSubCategory.findOne({ slug: data.slug }).lean();
-    if (existing) {
-      return res.status(409).json({
-        error: `Sub-category with slug "${data.slug}" already exists`,
+    const { name } = parseResult.data;
+    const slug = deriveSubCategorySlug(name);
+    if (!slug) {
+      return res.status(400).json({
+        error: "Name must contain letters or numbers to generate a slug",
       });
     }
 
-    const created = await ServiceSubCategory.create(data);
+    await ensureDbConnected();
+
+    const existing = await ServiceSubCategory.findOne({ slug }).lean();
+    if (existing) {
+      return res.status(409).json({
+        error: "A sub-category with this name already exists",
+      });
+    }
+
+    const highest = await ServiceSubCategory.findOne()
+      .sort({ order: -1 })
+      .select("order")
+      .lean();
+    const nextOrder =
+      highest && typeof highest.order === "number" ? highest.order + 1 : 1;
+
+    const created = await ServiceSubCategory.create({
+      slug,
+      name,
+      description: "",
+      imageUrl: "",
+      order: nextOrder,
+    });
 
     return res.status(201).json({
       ok: true,
@@ -432,7 +461,7 @@ router.post("/services/sub-categories", async (req: Request, res: Response) => {
   } catch (error: unknown) {
     if ((error as { code?: number }).code === 11000) {
       return res.status(409).json({
-        error: "A sub-category with this slug already exists",
+        error: "A sub-category with this name already exists",
       });
     }
     console.error(
@@ -445,7 +474,7 @@ router.post("/services/sub-categories", async (req: Request, res: Response) => {
 
 /**
  * PUT /api/admin/services/sub-categories/:slug
- * Updates name, description, imageUrl, and order (slug is immutable)
+ * Updates name ONLY (slug, description, imageUrl, and order are unchanged; slug is immutable)
  */
 router.put(
   "/services/sub-categories/:slug",
@@ -468,11 +497,11 @@ router.put(
       }
 
       await ensureDbConnected();
-      const data = parseResult.data;
+      const { name } = parseResult.data;
 
       const updated = await ServiceSubCategory.findOneAndUpdate(
         { slug },
-        { $set: data },
+        { $set: { name } },
         { new: true, runValidators: true }
       )
         .select("-__v")

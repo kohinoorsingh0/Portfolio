@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, FormEvent, ChangeEvent } from "react";
+import { useState, useEffect, FormEvent } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import AdminShell from "@/components/admin/AdminShell";
 import { triggerRevalidation } from "@/lib/api";
 
@@ -10,7 +9,7 @@ export interface AdminSubCategoryItem {
   _id?: string;
   slug: string;
   name: string;
-  description: string;
+  description?: string;
   imageUrl?: string;
   order: number;
   demoCount?: number;
@@ -18,27 +17,13 @@ export interface AdminSubCategoryItem {
   updatedAt?: string;
 }
 
-interface SubCategoryFormState {
-  name: string;
-  slug: string;
-  description: string;
-  imageUrl: string;
-  order: number;
-}
-
-const DEFAULT_FORM: SubCategoryFormState = {
-  name: "",
-  slug: "",
-  description: "",
-  imageUrl: "",
-  order: 1,
-};
-
-function toSlugSuggestion(name: string): string {
+function deriveSlugPreview(name: string): string {
   return name
-    .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9]+/g, "-")
+    .toLowerCase()
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
 
@@ -53,14 +38,12 @@ export default function AdminSubCategoriesPage() {
   const [modalErrorDetails, setModalErrorDetails] = useState<string[]>([]);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Modal state for Add / Edit
+  // Modal state for Add / Edit (name-only)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSub, setEditingSub] = useState<AdminSubCategoryItem | null>(
     null
   );
-  const [formData, setFormData] = useState<SubCategoryFormState>(DEFAULT_FORM);
-  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [nameInput, setNameInput] = useState("");
 
   // Delete confirmation dialog state
   const [deletingSub, setDeletingSub] = useState<AdminSubCategoryItem | null>(
@@ -106,18 +89,7 @@ export default function AdminSubCategoriesPage() {
 
   const handleOpenAdd = () => {
     setEditingSub(null);
-    const maxOrder = subCategories.reduce(
-      (max, item) => Math.max(max, item.order || 0),
-      0
-    );
-    setFormData({
-      name: "",
-      slug: "",
-      description: "",
-      imageUrl: "",
-      order: maxOrder + 1,
-    });
-    setSlugManuallyEdited(false);
+    setNameInput("");
     setModalError(null);
     setModalErrorDetails([]);
     setSuccess(null);
@@ -126,14 +98,7 @@ export default function AdminSubCategoriesPage() {
 
   const handleOpenEdit = (sub: AdminSubCategoryItem) => {
     setEditingSub(sub);
-    setFormData({
-      name: sub.name,
-      slug: sub.slug,
-      description: sub.description || "",
-      imageUrl: sub.imageUrl || "",
-      order: sub.order ?? 0,
-    });
-    setSlugManuallyEdited(true);
+    setNameInput(sub.name);
     setModalError(null);
     setModalErrorDetails([]);
     setSuccess(null);
@@ -143,71 +108,9 @@ export default function AdminSubCategoriesPage() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingSub(null);
+    setNameInput("");
     setModalError(null);
     setModalErrorDetails([]);
-  };
-
-  const handleNameChange = (value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      name: value,
-      slug:
-        !editingSub && !slugManuallyEdited
-          ? toSlugSuggestion(value)
-          : prev.slug,
-    }));
-  };
-
-  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const validTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!validTypes.includes(file.type)) {
-      setModalError(
-        "Invalid file type. Only JPG, PNG, and WEBP images are allowed."
-      );
-      e.target.value = "";
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setModalError("Image file size exceeds the 5MB limit.");
-      e.target.value = "";
-      return;
-    }
-
-    setUploadingImage(true);
-    setModalError(null);
-    setModalErrorDetails([]);
-
-    try {
-      const uploadPayload = new FormData();
-      uploadPayload.append("file", file);
-
-      const res = await fetch(`${apiUrl.replace(/\/$/, "")}/admin/upload`, {
-        method: "POST",
-        credentials: "include",
-        body: uploadPayload,
-      });
-
-      if (res.status === 401) {
-        window.location.href = "/admin/login";
-        return;
-      }
-
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok && data.url) {
-        setFormData((prev) => ({ ...prev, imageUrl: data.url }));
-      } else {
-        setModalError(data.error || "Failed to upload image.");
-      }
-    } catch {
-      setModalError("Network error uploading image.");
-    } finally {
-      setUploadingImage(false);
-      e.target.value = "";
-    }
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -216,11 +119,7 @@ export default function AdminSubCategoriesPage() {
     setModalErrorDetails([]);
     setSuccess(null);
 
-    const trimmedName = formData.name.trim();
-    const trimmedSlug = formData.slug.trim().toLowerCase();
-    const trimmedDescription = formData.description.trim();
-    const trimmedImageUrl = formData.imageUrl.trim();
-
+    const trimmedName = nameInput.trim();
     if (!trimmedName) {
       setModalError("Name is required.");
       return;
@@ -229,61 +128,12 @@ export default function AdminSubCategoriesPage() {
       setModalError("Name cannot exceed 100 characters.");
       return;
     }
-
-    if (!editingSub) {
-      if (!trimmedSlug) {
-        setModalError("Slug is required.");
-        return;
-      }
-      if (!/^[a-z0-9-]+$/.test(trimmedSlug)) {
-        setModalError(
-          "Slug must only contain lowercase letters, numbers, and hyphens."
-        );
-        return;
-      }
-    }
-
-    if (trimmedDescription.length > 200) {
-      setModalError("Description cannot exceed 200 characters.");
+    if (!editingSub && !deriveSlugPreview(trimmedName)) {
+      setModalError("Name must contain letters or numbers to generate a slug.");
       return;
     }
 
-    if (trimmedImageUrl) {
-      try {
-        const parsedImage = new URL(trimmedImageUrl);
-        if (
-          parsedImage.protocol !== "http:" &&
-          parsedImage.protocol !== "https:"
-        ) {
-          setModalError("Image URL must be a valid http:// or https:// URL.");
-          return;
-        }
-      } catch {
-        setModalError("Image URL must be a valid http:// or https:// URL.");
-        return;
-      }
-    }
-
     setSaving(true);
-
-    const parsedOrder = Number.isFinite(Number(formData.order))
-      ? Math.trunc(Number(formData.order))
-      : 0;
-
-    const payload = editingSub
-      ? {
-          name: trimmedName,
-          description: trimmedDescription,
-          imageUrl: trimmedImageUrl,
-          order: parsedOrder,
-        }
-      : {
-          slug: trimmedSlug,
-          name: trimmedName,
-          description: trimmedDescription,
-          imageUrl: trimmedImageUrl,
-          order: parsedOrder,
-        };
 
     try {
       const endpoint = editingSub
@@ -296,7 +146,7 @@ export default function AdminSubCategoriesPage() {
         method: editingSub ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ name: trimmedName }),
       });
 
       if (res.status === 401) {
@@ -324,10 +174,11 @@ export default function AdminSubCategoriesPage() {
         triggerRevalidation();
         setIsModalOpen(false);
         setEditingSub(null);
+        setNameInput("");
         setTimeout(() => setSuccess(null), 3500);
       } else {
         setModalError(
-          data.error || "Failed to save sub-category. Please check your inputs."
+          data.error || "Failed to save sub-category. Please check your input."
         );
         if (Array.isArray(data.details) && data.details.length > 0) {
           setModalErrorDetails(data.details.map(String));
@@ -387,6 +238,8 @@ export default function AdminSubCategoriesPage() {
     }
   };
 
+  const previewSlug = deriveSlugPreview(nameInput);
+
   return (
     <AdminShell>
       {/* Page Header */}
@@ -420,7 +273,7 @@ export default function AdminSubCategoriesPage() {
             Demo Sub-Categories
           </h1>
           <p className="text-muted dark:text-[#A8A8B8] text-sm sm:text-base mt-1.5 max-w-2xl leading-relaxed">
-            Manage business types (Salon, Cafe, Bakery, Clinic, etc.). New sub-categories appear automatically across all tier demo pages.
+            Manage business types (Salon, Cafe, Bakery, Clinic, etc.) used for demo filter pills and the demo Category dropdown.
           </p>
         </div>
 
@@ -507,11 +360,7 @@ export default function AdminSubCategoriesPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-[#FAF8F5] dark:bg-[#0B0F24] border-b border-black/5 dark:border-white/5 text-muted dark:text-[#A8A8B8] font-mono text-[11px] uppercase tracking-wider">
                 <tr>
-                  <th className="py-3.5 px-5 font-semibold w-16 text-center">
-                    Order
-                  </th>
-                  <th className="py-3.5 px-5 font-semibold">Category</th>
-                  <th className="py-3.5 px-5 font-semibold">Slug</th>
+                  <th className="py-3.5 px-5 font-semibold">Name</th>
                   <th className="py-3.5 px-5 font-semibold text-center">
                     Demos
                   </th>
@@ -526,46 +375,13 @@ export default function AdminSubCategoriesPage() {
                     key={sub.slug}
                     className="hover:bg-black/[0.015] dark:hover:bg-white/[0.015] transition-colors"
                   >
-                    <td className="py-4 px-5 text-center font-mono text-xs text-muted dark:text-[#A8A8B8]">
-                      #{sub.order ?? 0}
-                    </td>
-
-                    <td className="py-4 px-5">
-                      <div className="flex items-center gap-3">
-                        {sub.imageUrl && (
-                          <div className="relative w-16 aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
-                            <Image
-                              src={sub.imageUrl}
-                              alt={`${sub.name} thumbnail`}
-                              fill
-                              sizes="64px"
-                              className="object-cover"
-                              unoptimized
-                            />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-bold text-ink dark:text-cream text-base">
-                            {sub.name}
-                          </div>
-                          {sub.description && (
-                            <div className="text-xs text-muted dark:text-[#A8A8B8] mt-0.5 line-clamp-1 max-w-md">
-                              {sub.description}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-
-                    <td className="py-4 px-5">
-                      <span className="inline-block font-mono text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-royal dark:bg-royal/20 dark:text-[#7888FF] border border-indigo-200 dark:border-royal/30">
-                        {sub.slug}
-                      </span>
+                    <td className="py-4 px-5 font-bold text-ink dark:text-cream text-base">
+                      {sub.name}
                     </td>
 
                     <td className="py-4 px-5 text-center">
                       <span className="inline-block font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-lime/30 text-ink dark:bg-lime/20 dark:text-lime border border-lime/50">
-                        {sub.demoCount ?? 0}
+                        {sub.demoCount ?? 0} demos
                       </span>
                     </td>
 
@@ -597,46 +413,15 @@ export default function AdminSubCategoriesPage() {
           <div className="sm:hidden divide-y divide-black/5 dark:divide-white/5">
             {subCategories.map((sub) => (
               <div key={sub.slug} className="p-4 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    {sub.imageUrl && (
-                      <div className="relative w-16 aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
-                        <Image
-                          src={sub.imageUrl}
-                          alt={`${sub.name} thumbnail`}
-                          fill
-                          sizes="64px"
-                          className="object-cover"
-                          unoptimized
-                        />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <span className="font-mono text-[10px] text-muted dark:text-[#A8A8B8] block mb-1">
-                        Order #{sub.order ?? 0}
-                      </span>
-                      <h3 className="font-bold text-base text-ink dark:text-cream break-words">
-                        {sub.name}
-                      </h3>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-bold text-base text-ink dark:text-cream break-words">
+                    {sub.name}
+                  </h3>
 
                   <span className="font-mono text-[11px] font-bold px-2.5 py-1 rounded-full bg-lime/30 text-ink dark:bg-lime/20 dark:text-lime border border-lime/50 shrink-0">
                     {sub.demoCount ?? 0} demos
                   </span>
                 </div>
-
-                <div>
-                  <span className="inline-block font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-50 text-royal dark:bg-royal/20 dark:text-[#7888FF] border border-indigo-200 dark:border-royal/30">
-                    {sub.slug}
-                  </span>
-                </div>
-
-                {sub.description && (
-                  <p className="text-xs text-muted dark:text-[#A8A8B8] leading-relaxed">
-                    {sub.description}
-                  </p>
-                )}
 
                 <div className="flex items-center gap-2 pt-2 border-t border-black/5 dark:border-white/5">
                   <button
@@ -660,7 +445,7 @@ export default function AdminSubCategoriesPage() {
         </div>
       )}
 
-      {/* ADD / EDIT MODAL */}
+      {/* ADD / EDIT MODAL (Name only) */}
       {isModalOpen && (
         <div
           role="dialog"
@@ -668,11 +453,11 @@ export default function AdminSubCategoriesPage() {
           aria-labelledby="sub-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
         >
-          <div className="w-full max-w-lg bg-white dark:bg-[#151C3B] rounded-3xl p-6 sm:p-8 border border-black/10 dark:border-white/10 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-md bg-white dark:bg-[#151C3B] rounded-3xl p-6 sm:p-8 border border-black/10 dark:border-white/10 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-black/5 dark:border-white/5 mb-6">
               <div>
                 <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-royal dark:text-[#7888FF] block">
-                  {editingSub ? "Modify Sub-Category" : "New Business Type"}
+                  {editingSub ? "Rename Sub-Category" : "New Business Type"}
                 </span>
                 <h2
                   id="sub-modal-title"
@@ -735,161 +520,29 @@ export default function AdminSubCategoriesPage() {
                   type="text"
                   required
                   maxLength={100}
-                  value={formData.name}
-                  onChange={(e) => handleNameChange(e.target.value)}
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
                   placeholder="e.g. Bakery"
                   className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
                 />
-              </div>
-
-              {/* Slug */}
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="field-sub-slug"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Slug <span className="text-coral">*</span>
-                </label>
-                <input
-                  id="field-sub-slug"
-                  type="text"
-                  required
-                  maxLength={100}
-                  disabled={Boolean(editingSub)}
-                  value={formData.slug}
-                  onChange={(e) => {
-                    setSlugManuallyEdited(true);
-                    setFormData((prev) => ({
-                      ...prev,
-                      slug: e.target.value.toLowerCase(),
-                    }));
-                  }}
-                  placeholder="e.g. bakery"
-                  className="w-full px-4 py-3 text-base font-mono rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal disabled:opacity-60 disabled:cursor-not-allowed"
-                />
-                <span className="font-mono text-[11px] text-muted dark:text-[#A8A8B8]">
-                  {editingSub
-                    ? "Slug cannot be changed after creation so existing URLs and demos stay valid."
-                    : "Lowercase letters, numbers, and hyphens only (used in /services/demos/<tier>/<slug>)."}
-                </span>
-              </div>
-
-              {/* Description */}
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="field-sub-description"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Description
-                </label>
-                <textarea
-                  id="field-sub-description"
-                  rows={2}
-                  maxLength={200}
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      description: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. Bakeries & cake studios"
-                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal leading-relaxed resize-y"
-                />
-              </div>
-
-              {/* Order */}
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="field-sub-order"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Display Order
-                </label>
-                <input
-                  id="field-sub-order"
-                  type="number"
-                  value={formData.order}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      order: parseInt(e.target.value, 10) || 0,
-                    }))
-                  }
-                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
-                />
-              </div>
-
-              {/* Card Image */}
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="field-sub-imageUrl"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Card image
-                </label>
-
-                {formData.imageUrl && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative w-40 aspect-[16/10] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
-                      <Image
-                        src={formData.imageUrl}
-                        alt="Sub-category preview"
-                        fill
-                        sizes="160px"
-                        className="object-cover"
-                        unoptimized
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, imageUrl: "" }))
-                      }
-                      className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
-                    >
-                      Remove image
-                    </button>
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-1.5">
-                  <input
-                    id="field-sub-imageFile"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={uploadingImage}
-                    onChange={handleImageFileChange}
-                    className="w-full text-base file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ink file:text-cream dark:file:bg-cream dark:file:text-ink hover:file:opacity-90 text-muted dark:text-[#A8A8B8] cursor-pointer disabled:opacity-60"
-                  />
-                  <span className="font-mono text-[11px] text-muted dark:text-[#A8A8B8]">
-                    {uploadingImage
-                      ? "Uploading image..."
-                      : "JPG, PNG, or WEBP (max 5MB)"}
-                  </span>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor="field-sub-imageUrl"
-                    className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
-                  >
-                    or paste image URL
-                  </label>
-                  <input
-                    id="field-sub-imageUrl"
-                    type="url"
-                    value={formData.imageUrl}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        imageUrl: e.target.value,
-                      }))
-                    }
-                    placeholder="https://res.cloudinary.com/.../category.webp"
-                    className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
-                  />
-                </div>
+                <p className="font-mono text-xs text-muted dark:text-[#A8A8B8] mt-1">
+                  {editingSub ? (
+                    <>
+                      Slug:{" "}
+                      <span className="font-semibold text-ink dark:text-cream">
+                        {editingSub.slug}
+                      </span>{" "}
+                      (badlega nahi)
+                    </>
+                  ) : (
+                    <>
+                      Slug banega:{" "}
+                      <span className="font-semibold text-ink dark:text-cream">
+                        {previewSlug || "—"}
+                      </span>
+                    </>
+                  )}
+                </p>
               </div>
 
               {/* Actions */}
@@ -903,7 +556,7 @@ export default function AdminSubCategoriesPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving || uploadingImage}
+                  disabled={saving}
                   className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-coral hover:bg-[#E84E2E] text-white text-sm font-semibold shadow-sm transition-all duration-200 disabled:opacity-60 cursor-pointer"
                 >
                   {saving
@@ -937,8 +590,8 @@ export default function AdminSubCategoriesPage() {
               Are you sure you want to delete{" "}
               <strong className="text-ink dark:text-cream">
                 {deletingSub.name}
-              </strong>{" "}
-              (<code className="font-mono text-xs">{deletingSub.slug}</code>)?
+              </strong>
+              ?
               {(deletingSub.demoCount ?? 0) > 0 && (
                 <span className="block mt-2 text-red-600 dark:text-red-400 font-medium">
                   Note: {deletingSub.demoCount}{" "}
