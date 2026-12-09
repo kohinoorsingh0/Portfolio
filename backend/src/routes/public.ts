@@ -6,7 +6,10 @@ import Skill from "../models/Skill";
 import Project from "../models/Project";
 import Journey from "../models/Journey";
 import ServiceSettings from "../models/ServiceSettings";
-import ServiceDemo from "../models/ServiceDemo";
+import ServiceDemo, {
+  DEMO_PACKAGES,
+  DEMO_CATEGORIES,
+} from "../models/ServiceDemo";
 import { publicGetRateLimiter } from "../middleware/rateLimit";
 
 const router = Router();
@@ -201,6 +204,7 @@ const FALLBACK_SERVICES = {
   pricingTiers: [
     {
       name: "Single Page",
+      slug: "single-page",
       tagline: "One page, everything on it — scroll, read, message.",
       priceInr: 2999,
       priceUsd: 99,
@@ -217,6 +221,7 @@ const FALLBACK_SERVICES = {
     },
     {
       name: "Multi-Page",
+      slug: "multi-page",
       tagline: "Up to 5 pages — Home, About, Services, Gallery, Contact.",
       priceInr: 4999,
       priceUsd: 149,
@@ -231,6 +236,7 @@ const FALLBACK_SERVICES = {
     },
     {
       name: "Dynamic",
+      slug: "dynamic",
       tagline:
         "Content that updates — gallery, offers and timings without code changes.",
       priceInr: 7999,
@@ -246,6 +252,7 @@ const FALLBACK_SERVICES = {
     },
     {
       name: "Full-Stack + Admin",
+      slug: "full-stack",
       tagline:
         "Your own admin panel — edit text, photos and prices yourself.",
       priceInr: 12999,
@@ -415,10 +422,31 @@ router.get("/services", async (_req: Request, res: Response) => {
 });
 
 // 7. GET /api/services/demos
-router.get("/services/demos", async (_req: Request, res: Response) => {
+router.get("/services/demos", async (req: Request, res: Response) => {
+  const rawPackage = req.query.package;
+  const rawCategory = req.query.category;
+
+  const filter: Record<string, unknown> = { visible: true };
+
+  if (rawPackage !== undefined) {
+    const pkg = typeof rawPackage === "string" ? rawPackage.trim() : "";
+    if (!(DEMO_PACKAGES as readonly string[]).includes(pkg)) {
+      return res.status(400).json({ error: "Invalid package" });
+    }
+    filter.package = pkg;
+  }
+
+  if (rawCategory !== undefined) {
+    const cat = typeof rawCategory === "string" ? rawCategory.trim() : "";
+    if (!(DEMO_CATEGORIES as readonly string[]).includes(cat)) {
+      return res.status(400).json({ error: "Invalid category" });
+    }
+    filter.category = cat;
+  }
+
   try {
     await connectWithTimeout();
-    const demos = await ServiceDemo.find({ visible: true })
+    const demos = await ServiceDemo.find(filter)
       .sort({ order: 1 })
       .select("-__v")
       .lean();

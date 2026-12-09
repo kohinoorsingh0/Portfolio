@@ -85,6 +85,7 @@ export const DEFAULT_FAQS: Array<{
 
 export const DEFAULT_PRICING_TIERS: Array<{
   name: string;
+  slug: string;
   tagline: string;
   priceInr: number;
   priceUsd: number;
@@ -94,6 +95,7 @@ export const DEFAULT_PRICING_TIERS: Array<{
 }> = [
   {
     name: "Single Page",
+    slug: "single-page",
     tagline: "One page, everything on it — scroll, read, message.",
     priceInr: 2999,
     priceUsd: 99,
@@ -110,6 +112,7 @@ export const DEFAULT_PRICING_TIERS: Array<{
   },
   {
     name: "Multi-Page",
+    slug: "multi-page",
     tagline: "Up to 5 pages — Home, About, Services, Gallery, Contact.",
     priceInr: 4999,
     priceUsd: 149,
@@ -124,6 +127,7 @@ export const DEFAULT_PRICING_TIERS: Array<{
   },
   {
     name: "Dynamic",
+    slug: "dynamic",
     tagline:
       "Content that updates — gallery, offers and timings without code changes.",
     priceInr: 7999,
@@ -139,6 +143,7 @@ export const DEFAULT_PRICING_TIERS: Array<{
   },
   {
     name: "Full-Stack + Admin",
+    slug: "full-stack",
     tagline:
       "Your own admin panel — edit text, photos and prices yourself.",
     priceInr: 12999,
@@ -207,6 +212,16 @@ const pricingTierZodSchema = z.object({
     .trim()
     .min(1, "Tier name is required")
     .max(100, "Tier name cannot exceed 100 characters"),
+  slug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Tier slug is required")
+    .max(100, "Tier slug cannot exceed 100 characters")
+    .regex(
+      /^[a-z0-9-]+$/,
+      "Tier slug must only contain lowercase letters, numbers, and hyphens"
+    ),
   tagline: z
     .string()
     .trim()
@@ -252,7 +267,16 @@ export const serviceSettingsZodSchema = z.object({
   processTitle: z.string().trim().default("How it works"),
   processSteps: z.array(processStepZodSchema).default(DEFAULT_PROCESS_STEPS),
   pricingTitle: z.string().trim().default("Pricing"),
-  pricingTiers: z.array(pricingTierZodSchema).default(DEFAULT_PRICING_TIERS),
+  pricingTiers: z
+    .array(pricingTierZodSchema)
+    .refine(
+      (tiers) => {
+        const slugs = tiers.map((t) => t.slug);
+        return new Set(slugs).size === slugs.length;
+      },
+      { message: "Tier slugs must be unique" }
+    )
+    .default(DEFAULT_PRICING_TIERS),
   intlExtras: z.array(arrayItemStringSchema).default(DEFAULT_INTL_EXTRAS),
   paymentIndia: z.string().trim().default(DEFAULT_PAYMENT_INDIA),
   paymentInternational: z.string().trim().default(DEFAULT_PAYMENT_INTERNATIONAL),
@@ -326,6 +350,7 @@ const faqSchema = new Schema(
 const pricingTierSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, trim: true, lowercase: true },
     tagline: { type: String, default: "", trim: true },
     priceInr: { type: Number, required: true, min: 0 },
     priceUsd: { type: Number, required: true, min: 0 },

@@ -84,6 +84,7 @@ export interface ServiceFaqData {
 
 export interface ServicePricingTierData {
   name: string;
+  slug: string;
   tagline: string;
   priceInr: number;
   priceUsd: number;
@@ -126,6 +127,7 @@ export interface ServiceSettingsData {
 export interface ServiceDemoData {
   _id?: string;
   title: string;
+  package?: string;
   category: string;
   description: string;
   liveUrl: string;
@@ -301,6 +303,7 @@ export const FALLBACK_SERVICES: ServiceSettingsData = {
   pricingTiers: [
     {
       name: "Single Page",
+      slug: "single-page",
       tagline: "One page, everything on it — scroll, read, message.",
       priceInr: 2999,
       priceUsd: 99,
@@ -317,6 +320,7 @@ export const FALLBACK_SERVICES: ServiceSettingsData = {
     },
     {
       name: "Multi-Page",
+      slug: "multi-page",
       tagline: "Up to 5 pages — Home, About, Services, Gallery, Contact.",
       priceInr: 4999,
       priceUsd: 149,
@@ -331,6 +335,7 @@ export const FALLBACK_SERVICES: ServiceSettingsData = {
     },
     {
       name: "Dynamic",
+      slug: "dynamic",
       tagline:
         "Content that updates — gallery, offers and timings without code changes.",
       priceInr: 7999,
@@ -346,6 +351,7 @@ export const FALLBACK_SERVICES: ServiceSettingsData = {
     },
     {
       name: "Full-Stack + Admin",
+      slug: "full-stack",
       tagline:
         "Your own admin panel — edit text, photos and prices yourself.",
       priceInr: 12999,
@@ -489,6 +495,17 @@ export async function getServicesSettings(): Promise<ServiceSettingsData> {
 
 export async function getServiceDemos(): Promise<ServiceDemoData[]> {
   const demos = await fetchPublic<ServiceDemoData[]>("services/demos", []);
+  return Array.isArray(demos) ? demos : [];
+}
+
+export async function getServiceDemosByPackage(
+  pkg: string,
+  category?: string
+): Promise<ServiceDemoData[]> {
+  const query = category
+    ? `services/demos?package=${encodeURIComponent(pkg)}&category=${encodeURIComponent(category)}`
+    : `services/demos?package=${encodeURIComponent(pkg)}`;
+  const demos = await fetchPublic<ServiceDemoData[]>(query, []);
   return Array.isArray(demos) ? demos : [];
 }
 

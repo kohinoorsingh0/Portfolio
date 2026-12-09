@@ -1,6 +1,22 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { z } from "zod";
 
+export const DEMO_PACKAGES = [
+  "single-page",
+  "multi-page",
+  "dynamic",
+  "full-stack",
+] as const;
+
+export const DEMO_CATEGORIES = [
+  "salon",
+  "cafe",
+  "clinic",
+  "gym",
+  "coaching",
+  "furniture",
+] as const;
+
 const isValidHttpUrl = (val: string): boolean => {
   try {
     const parsed = new URL(val);
@@ -10,10 +26,21 @@ const isValidHttpUrl = (val: string): boolean => {
   }
 };
 
-// Zod Schema for validation
+// package = pricing tier (the category). category = business type (the sub-category). Both are fixed enums so the URL slugs always match a real page.
 export const serviceDemoZodSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
-  category: z.string().trim().min(1, "Category is required"),
+  package: z.enum(DEMO_PACKAGES, {
+    errorMap: () => ({
+      message:
+        "Package must be single-page, multi-page, dynamic, or full-stack",
+    }),
+  }),
+  category: z.enum(DEMO_CATEGORIES, {
+    errorMap: () => ({
+      message:
+        "Category must be salon, cafe, clinic, gym, coaching, or furniture",
+    }),
+  }),
   description: z.string().trim().default(""),
   liveUrl: z
     .string()
@@ -41,9 +68,18 @@ const serviceDemoSchema = new Schema<IServiceDemoDocument>(
       required: true,
       trim: true,
     },
+    // package = pricing tier (the category). category = business type (the sub-category). Both are fixed enums so the URL slugs always match a real page.
+    package: {
+      type: String,
+      required: true,
+      enum: DEMO_PACKAGES,
+      default: "single-page",
+      trim: true,
+    },
     category: {
       type: String,
       required: true,
+      enum: DEMO_CATEGORIES,
       trim: true,
     },
     description: {

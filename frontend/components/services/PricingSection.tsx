@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ServiceSettingsData, FALLBACK_SERVICES } from "@/lib/api";
+import { PACKAGES } from "@/lib/demoCategories";
 import { getRegion, Region } from "@/lib/region";
 
 interface PricingSectionProps {
@@ -60,6 +62,14 @@ export default function PricingSection({ settings }: PricingSectionProps) {
         {/* 4 Pricing Tier Cards: 1 col mobile, 2 tablet, 4 desktop */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-stretch">
           {tiers.map((tier, idx) => {
+            const tierSlug =
+              tier.slug ||
+              PACKAGES.find(
+                (p) => p.name.toLowerCase() === tier.name.toLowerCase()
+              )?.slug ||
+              PACKAGES[idx]?.slug ||
+              "single-page";
+
             const displayPrice =
               region === "in"
                 ? `₹${tier.priceInr.toLocaleString("en-IN")}`
@@ -71,12 +81,13 @@ export default function PricingSection({ settings }: PricingSectionProps) {
                 : tier.features || [];
 
             return (
-              <article
-                key={`${tier.name}-${idx}`}
-                className={`rounded-[24px] p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 ${
+              <Link
+                key={`${tierSlug}-${idx}`}
+                href={`/services/demos/${tierSlug}`}
+                className={`group rounded-[24px] p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-royal dark:focus-visible:outline-lime ${
                   tier.popular
-                    ? "bg-[#FFFBF2] dark:bg-[#151C3B] border-2 border-royal dark:border-lime shadow-[8px_10px_0_#14121F] dark:shadow-[8px_10px_0_#070A18]"
-                    : "bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/15 dark:border-white/15 shadow-[0_10px_28px_rgba(20,18,31,0.05)] dark:shadow-none hover:-translate-y-1"
+                    ? "bg-[#FFFBF2] dark:bg-[#151C3B] border-2 border-royal dark:border-lime shadow-[8px_10px_0_#14121F] dark:shadow-[8px_10px_0_#070A18] hover:-translate-y-1.5"
+                    : "bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/15 dark:border-white/15 shadow-[0_10px_28px_rgba(20,18,31,0.05)] dark:shadow-none hover:-translate-y-1.5 hover:shadow-[0_16px_36px_rgba(20,18,31,0.12)] dark:hover:shadow-[0_16px_36px_rgba(0,0,0,0.4)]"
                 }`}
               >
                 <div>
@@ -140,33 +151,42 @@ export default function PricingSection({ settings }: PricingSectionProps) {
                   </ul>
                 </div>
 
-                {/* DM on Instagram CTA */}
-                <a
-                  href={settings.instagramUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center min-h-[44px] gap-2 px-5 py-3 rounded-full bg-coral hover:bg-coral-hover text-white font-bold text-sm transition-all duration-200 shadow-sm hover:-translate-y-0.5 active:translate-y-0 mt-auto"
-                >
-                  <span>DM on Instagram</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </article>
+                {/* View Demos Link Label (part of the card Link) */}
+                <div className="pt-4 mt-auto border-t border-black/10 dark:border-white/10 flex items-center justify-between min-h-[44px]">
+                  <span className="inline-flex items-center gap-2 font-bold text-sm sm:text-base text-royal dark:text-lime group-hover:gap-3 transition-all duration-200">
+                    <span>View demos</span>
+                    <span aria-hidden="true">→</span>
+                  </span>
+                </div>
+              </Link>
             );
           })}
         </div>
 
-        {/* Regional Payment Line & Note */}
-        <div className="mt-8 sm:mt-10 rounded-2xl bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/10 dark:border-white/10 p-5 sm:p-6 space-y-2">
-          {paymentLine && (
-            <p className="text-sm sm:text-base font-bold text-ink dark:text-cream">
-              {paymentLine}
-            </p>
-          )}
-          {pricingNote && (
-            <p className="text-xs sm:text-sm font-mono text-muted dark:text-[#A8A8B8] leading-relaxed">
-              {pricingNote}
-            </p>
-          )}
+        {/* Regional Payment Line, Note & Section-Level DM CTA */}
+        <div className="mt-8 sm:mt-10 rounded-2xl bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/10 dark:border-white/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="space-y-2">
+            {paymentLine && (
+              <p className="text-sm sm:text-base font-bold text-ink dark:text-cream">
+                {paymentLine}
+              </p>
+            )}
+            {pricingNote && (
+              <p className="text-xs sm:text-sm font-mono text-muted dark:text-[#A8A8B8] leading-relaxed">
+                {pricingNote}
+              </p>
+            )}
+          </div>
+
+          <a
+            href={settings.instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto inline-flex items-center justify-center min-h-[48px] gap-2 px-6 py-3 rounded-full bg-coral hover:bg-coral-hover text-white font-bold text-sm transition-all duration-200 shadow-sm hover:-translate-y-0.5 active:translate-y-0 shrink-0"
+          >
+            <span>DM on Instagram</span>
+            <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
     </section>

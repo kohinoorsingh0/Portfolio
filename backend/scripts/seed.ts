@@ -172,6 +172,7 @@ const SERVICES_DATA = {
   pricingTiers: [
     {
       name: "Single Page",
+      slug: "single-page",
       tagline: "One page, everything on it — scroll, read, message.",
       priceInr: 2999,
       priceUsd: 99,
@@ -188,6 +189,7 @@ const SERVICES_DATA = {
     },
     {
       name: "Multi-Page",
+      slug: "multi-page",
       tagline: "Up to 5 pages — Home, About, Services, Gallery, Contact.",
       priceInr: 4999,
       priceUsd: 149,
@@ -202,6 +204,7 @@ const SERVICES_DATA = {
     },
     {
       name: "Dynamic",
+      slug: "dynamic",
       tagline:
         "Content that updates — gallery, offers and timings without code changes.",
       priceInr: 7999,
@@ -217,6 +220,7 @@ const SERVICES_DATA = {
     },
     {
       name: "Full-Stack + Admin",
+      slug: "full-stack",
       tagline:
         "Your own admin panel — edit text, photos and prices yourself.",
       priceInr: 12999,

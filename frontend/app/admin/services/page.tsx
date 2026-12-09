@@ -18,6 +18,7 @@ interface FaqItem {
 
 interface PricingTierFormItem {
   name: string;
+  slug: string;
   tagline: string;
   priceInr: string;
   priceUsd: string;
@@ -261,6 +262,7 @@ export default function AdminServicesSettingsPage() {
                     (
                       t: {
                         name?: string;
+                        slug?: string;
                         tagline?: string;
                         priceInr?: number;
                         priceUsd?: number;
@@ -271,6 +273,7 @@ export default function AdminServicesSettingsPage() {
                       idx: number
                     ) => ({
                       name: t.name || "",
+                      slug: t.slug || "",
                       tagline: t.tagline || "",
                       priceInr:
                         typeof t.priceInr === "number"
@@ -428,7 +431,7 @@ export default function AdminServicesSettingsPage() {
   // Pricing tiers handlers
   const handleTierFieldChange = (
     index: number,
-    field: "name" | "tagline" | "priceInr" | "priceUsd",
+    field: "name" | "slug" | "tagline" | "priceInr" | "priceUsd",
     value: string
   ) => {
     setFormData((prev) => ({
@@ -491,6 +494,7 @@ export default function AdminServicesSettingsPage() {
           ...prev.pricingTiers,
           {
             name: "",
+            slug: "",
             tagline: "",
             priceInr: "0",
             priceUsd: "0",
@@ -588,9 +592,11 @@ export default function AdminServicesSettingsPage() {
       }
     });
 
+    const seenTierSlugs = new Set<string>();
     const cleanedPricingTiers = formData.pricingTiers.map((tier, idx) => {
       const tierNum = idx + 1;
       const trimmedName = tier.name.trim();
+      const trimmedSlug = tier.slug.trim().toLowerCase();
       const trimmedTagline = tier.tagline.trim();
       const rawInr = tier.priceInr.trim();
       const rawUsd = tier.priceUsd.trim();
@@ -604,6 +610,20 @@ export default function AdminServicesSettingsPage() {
         validationIssues.push(
           `Tier #${tierNum} name cannot exceed 100 characters.`
         );
+      }
+
+      if (!trimmedSlug) {
+        validationIssues.push(`Tier #${tierNum} slug is required.`);
+      } else if (!/^[a-z0-9-]+$/.test(trimmedSlug)) {
+        validationIssues.push(
+          `Tier #${tierNum} slug must only contain lowercase letters, numbers, and hyphens.`
+        );
+      } else if (seenTierSlugs.has(trimmedSlug)) {
+        validationIssues.push(
+          `Tier #${tierNum} slug "${trimmedSlug}" must be unique.`
+        );
+      } else {
+        seenTierSlugs.add(trimmedSlug);
       }
 
       if (trimmedTagline.length > 200) {
@@ -638,6 +658,7 @@ export default function AdminServicesSettingsPage() {
 
       return {
         name: trimmedName,
+        slug: trimmedSlug,
         tagline: trimmedTagline,
         priceInr: parsedInr,
         priceUsd: parsedUsd,
@@ -762,6 +783,7 @@ export default function AdminServicesSettingsPage() {
                   (
                     t: {
                       name?: string;
+                      slug?: string;
                       tagline?: string;
                       priceInr?: number;
                       priceUsd?: number;
@@ -772,6 +794,7 @@ export default function AdminServicesSettingsPage() {
                     idx: number
                   ) => ({
                     name: t.name || "",
+                    slug: t.slug || "",
                     tagline: t.tagline || "",
                     priceInr:
                       typeof t.priceInr === "number"
@@ -1259,6 +1282,31 @@ export default function AdminServicesSettingsPage() {
                             }
                             placeholder="e.g. Single Page"
                             className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor={`tier-slug-${idx}`}
+                            className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                          >
+                            Tier Slug <span className="text-coral">*</span>
+                          </label>
+                          <input
+                            id={`tier-slug-${idx}`}
+                            type="text"
+                            required
+                            maxLength={100}
+                            value={tier.slug}
+                            onChange={(e) =>
+                              handleTierFieldChange(
+                                idx,
+                                "slug",
+                                e.target.value.toLowerCase()
+                              )
+                            }
+                            placeholder="e.g. single-page"
+                            className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal font-mono"
                           />
                         </div>
 

@@ -4,10 +4,12 @@ import { useState, useEffect, useMemo, FormEvent } from "react";
 import Link from "next/link";
 import AdminShell from "@/components/admin/AdminShell";
 import { triggerRevalidation } from "@/lib/api";
+import { PACKAGES, SUB_CATEGORIES } from "@/lib/demoCategories";
 
 export interface ServiceDemoItem {
   _id: string;
   title: string;
+  package: string;
   category: string;
   description: string;
   liveUrl: string;
@@ -18,17 +20,9 @@ export interface ServiceDemoItem {
   updatedAt?: string;
 }
 
-const CATEGORY_SUGGESTIONS = [
-  "Salon",
-  "Cafe",
-  "Clinic",
-  "Gym",
-  "Coaching",
-  "Furniture",
-];
-
 interface DemoFormState {
   title: string;
+  package: string;
   category: string;
   description: string;
   liveUrl: string;
@@ -39,6 +33,7 @@ interface DemoFormState {
 
 const DEFAULT_FORM: DemoFormState = {
   title: "",
+  package: "",
   category: "",
   description: "",
   liveUrl: "",
@@ -111,6 +106,7 @@ export default function AdminServiceDemosPage() {
     const maxOrder = demos.reduce((max, d) => Math.max(max, d.order || 0), 0);
     setFormData({
       title: "",
+      package: "",
       category: selectedFilter !== "All" ? selectedFilter : "",
       description: "",
       liveUrl: "",
@@ -128,6 +124,7 @@ export default function AdminServiceDemosPage() {
     setEditingDemo(demo);
     setFormData({
       title: demo.title,
+      package: demo.package || "",
       category: demo.category,
       description: demo.description || "",
       liveUrl: demo.liveUrl,
@@ -165,6 +162,7 @@ export default function AdminServiceDemosPage() {
           credentials: "include",
           body: JSON.stringify({
             title: demo.title,
+            package: demo.package || "single-page",
             category: demo.category,
             description: demo.description || "",
             liveUrl: demo.liveUrl,
@@ -212,12 +210,17 @@ export default function AdminServiceDemosPage() {
     setSuccess(null);
 
     const trimmedTitle = formData.title.trim();
+    const trimmedPackage = formData.package.trim();
     const trimmedCategory = formData.category.trim();
     const trimmedDescription = formData.description.trim();
     const trimmedLiveUrl = formData.liveUrl.trim();
 
     if (!trimmedTitle) {
       setModalError("Title is required.");
+      return;
+    }
+    if (!trimmedPackage) {
+      setModalError("Package is required.");
       return;
     }
     if (!trimmedCategory) {
@@ -243,6 +246,7 @@ export default function AdminServiceDemosPage() {
 
     const payload = {
       title: trimmedTitle,
+      package: trimmedPackage,
       category: trimmedCategory,
       description: trimmedDescription,
       liveUrl: trimmedLiveUrl,
@@ -275,13 +279,17 @@ export default function AdminServiceDemosPage() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.ok) {
+        const savedDemo: ServiceDemoItem = {
+          ...data.demo,
+          package: data.demo?.package || payload.package,
+        };
         if (editingDemo) {
           setDemos((prev) =>
-            prev.map((d) => (d._id === editingDemo._id ? data.demo : d))
+            prev.map((d) => (d._id === editingDemo._id ? savedDemo : d))
           );
           setSuccess(`Demo "${trimmedTitle}" updated successfully.`);
         } else {
-          setDemos((prev) => [...prev, data.demo]);
+          setDemos((prev) => [...prev, savedDemo]);
           setSuccess(`Demo "${trimmedTitle}" created successfully.`);
         }
         triggerRevalidation();
@@ -544,7 +552,7 @@ export default function AdminServiceDemosPage() {
                     Order
                   </th>
                   <th className="py-3.5 px-5 font-semibold">Title</th>
-                  <th className="py-3.5 px-5 font-semibold">Category</th>
+                  <th className="py-3.5 px-5 font-semibold">Package &amp; Category</th>
                   <th className="py-3.5 px-5 font-semibold">Live URL</th>
                   <th className="py-3.5 px-5 font-semibold text-center">
                     Featured
@@ -579,9 +587,17 @@ export default function AdminServiceDemosPage() {
                     </td>
 
                     <td className="py-4 px-5">
-                      <span className="inline-block font-mono text-[11px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-royal dark:bg-royal/20 dark:text-[#7888FF] border border-indigo-200 dark:border-royal/30">
-                        {demo.category}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-block font-mono text-[11px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-lime/30 text-ink dark:bg-lime/20 dark:text-lime border border-lime/50">
+                          {PACKAGES.find((p) => p.slug === demo.package)?.name ||
+                            demo.package ||
+                            "Single Page"}
+                        </span>
+                        <span className="inline-block font-mono text-[11px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-royal dark:bg-royal/20 dark:text-[#7888FF] border border-indigo-200 dark:border-royal/30">
+                          {SUB_CATEGORIES.find((c) => c.slug === demo.category)
+                            ?.name || demo.category}
+                        </span>
+                      </div>
                     </td>
 
                     <td className="py-4 px-5 max-w-[240px]">
@@ -685,8 +701,14 @@ export default function AdminServiceDemosPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-lime/30 text-ink dark:bg-lime/20 dark:text-lime border border-lime/50">
+                    {PACKAGES.find((p) => p.slug === demo.package)?.name ||
+                      demo.package ||
+                      "Single Page"}
+                  </span>
                   <span className="font-mono text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-royal dark:bg-royal/20 dark:text-[#7888FF] border border-indigo-200 dark:border-royal/30">
-                    {demo.category}
+                    {SUB_CATEGORIES.find((c) => c.slug === demo.category)
+                      ?.name || demo.category}
                   </span>
                   {demo.featured && (
                     <span className="font-mono text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-lime/30 text-ink dark:bg-lime/20 dark:text-lime border border-lime/50">
@@ -817,18 +839,45 @@ export default function AdminServiceDemosPage() {
                 />
               </div>
 
-              {/* Category (Free text with datalist suggestions) */}
+              {/* Package (Fixed Dropdown) */}
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="field-demo-package"
+                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
+                >
+                  Package (Tier) <span className="text-coral">*</span>
+                </label>
+                <select
+                  id="field-demo-package"
+                  required
+                  value={formData.package}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      package: e.target.value,
+                    }))
+                  }
+                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                >
+                  <option value="">Select package…</option>
+                  {PACKAGES.map((pkg) => (
+                    <option key={pkg.slug} value={pkg.slug}>
+                      {pkg.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Category (Fixed Dropdown) */}
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="field-demo-category"
                   className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
                 >
-                  Category <span className="text-coral">*</span>
+                  Category (Business Type) <span className="text-coral">*</span>
                 </label>
-                <input
+                <select
                   id="field-demo-category"
-                  type="text"
-                  list="demo-category-suggestions"
                   required
                   value={formData.category}
                   onChange={(e) =>
@@ -837,14 +886,15 @@ export default function AdminServiceDemosPage() {
                       category: e.target.value,
                     }))
                   }
-                  placeholder="Salon, Cafe, Clinic, Gym, Coaching, Furniture..."
                   className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
-                />
-                <datalist id="demo-category-suggestions">
-                  {CATEGORY_SUGGESTIONS.map((cat) => (
-                    <option key={cat} value={cat} />
+                >
+                  <option value="">Select category…</option>
+                  {SUB_CATEGORIES.map((sub) => (
+                    <option key={sub.slug} value={sub.slug}>
+                      {sub.name}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </div>
 
               {/* Live URL */}
