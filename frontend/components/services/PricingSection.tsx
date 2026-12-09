@@ -84,11 +84,7 @@ export default function PricingSection({ settings }: PricingSectionProps) {
               <Link
                 key={`${tierSlug}-${idx}`}
                 href={`/services/demos/${tierSlug}`}
-                className={`group rounded-[24px] p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-royal dark:focus-visible:outline-lime ${
-                  tier.popular
-                    ? "bg-[#FFFBF2] dark:bg-[#151C3B] border-2 border-royal dark:border-lime shadow-[8px_10px_0_#14121F] dark:shadow-[8px_10px_0_#070A18] hover:-translate-y-1.5"
-                    : "bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/15 dark:border-white/15 shadow-[0_10px_28px_rgba(20,18,31,0.05)] dark:shadow-none hover:-translate-y-1.5 hover:shadow-[0_16px_36px_rgba(20,18,31,0.12)] dark:hover:shadow-[0_16px_36px_rgba(0,0,0,0.4)]"
-                }`}
+                className="group rounded-[24px] p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-royal dark:focus-visible:outline-lime bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/15 dark:border-white/15 shadow-[0_10px_28px_rgba(20,18,31,0.05)] dark:shadow-none hover:-translate-y-1.5 hover:shadow-[0_16px_36px_rgba(20,18,31,0.12)] dark:hover:shadow-[0_16px_36px_rgba(0,0,0,0.4)]"
               >
                 <div>
                   {/* Header + Popular Badge */}
