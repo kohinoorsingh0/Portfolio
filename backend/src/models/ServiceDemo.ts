@@ -4,7 +4,6 @@ import { z } from "zod";
 export const DEMO_PACKAGES = [
   "single-page",
   "multi-page",
-  "dynamic",
   "full-stack",
 ] as const;
 
@@ -32,7 +31,7 @@ export const serviceDemoZodSchema = z.object({
   package: z.enum(DEMO_PACKAGES, {
     errorMap: () => ({
       message:
-        "Package must be single-page, multi-page, dynamic, or full-stack",
+        "Package must be single-page, multi-page, or full-stack",
     }),
   }),
   category: z.enum(DEMO_CATEGORIES, {

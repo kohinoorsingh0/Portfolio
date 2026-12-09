@@ -59,8 +59,8 @@ export default function PricingSection({ settings }: PricingSectionProps) {
           </h2>
         </div>
 
-        {/* 4 Pricing Tier Cards: 1 col mobile, 2 tablet, 4 desktop */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 items-stretch">
+        {/* 3 Pricing Tier Cards: 1 col mobile, 2 tablet, 3 desktop */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
           {tiers.map((tier, idx) => {
             const tierSlug =
               tier.slug ||

@@ -1,7 +1,6 @@
 export const PACKAGES = [
   { slug: "single-page", name: "Single Page" },
   { slug: "multi-page", name: "Multi-Page" },
-  { slug: "dynamic", name: "Dynamic" },
   { slug: "full-stack", name: "Full-Stack + Admin" },
 ] as const;
 

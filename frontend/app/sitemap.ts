@@ -3,6 +3,7 @@ import { siteUrl } from "@/lib/seo";
 import { getProjects } from "@/lib/api";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // 3 demo tier routes (18 sub-category pages discovered via links on tier pages)
   const baseRoutes = [
     "",
     "/about",
@@ -10,7 +11,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/services",
     "/services/demos/single-page",
     "/services/demos/multi-page",
-    "/services/demos/dynamic",
     "/services/demos/full-stack",
     "/journey",
     "/contact",

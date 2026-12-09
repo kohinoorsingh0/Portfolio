@@ -4,6 +4,7 @@ import { useState, useEffect, FormEvent } from "react";
 import Link from "next/link";
 import AdminShell from "@/components/admin/AdminShell";
 import { triggerRevalidation } from "@/lib/api";
+import { PACKAGES } from "@/lib/demoCategories";
 
 interface ProcessStepItem {
   step: number;
@@ -592,7 +593,7 @@ export default function AdminServicesSettingsPage() {
       }
     });
 
-    const seenTierSlugs = new Set<string>();
+    const validPackageSlugs: string[] = PACKAGES.map((p) => p.slug);
     const cleanedPricingTiers = formData.pricingTiers.map((tier, idx) => {
       const tierNum = idx + 1;
       const trimmedName = tier.name.trim();
@@ -614,16 +615,10 @@ export default function AdminServicesSettingsPage() {
 
       if (!trimmedSlug) {
         validationIssues.push(`Tier #${tierNum} slug is required.`);
-      } else if (!/^[a-z0-9-]+$/.test(trimmedSlug)) {
+      } else if (!validPackageSlugs.includes(trimmedSlug)) {
         validationIssues.push(
-          `Tier #${tierNum} slug must only contain lowercase letters, numbers, and hyphens.`
+          `Tier #${tierNum} slug must be one of: single-page, multi-page, full-stack.`
         );
-      } else if (seenTierSlugs.has(trimmedSlug)) {
-        validationIssues.push(
-          `Tier #${tierNum} slug "${trimmedSlug}" must be unique.`
-        );
-      } else {
-        seenTierSlugs.add(trimmedSlug);
       }
 
       if (trimmedTagline.length > 200) {
@@ -1308,6 +1303,9 @@ export default function AdminServicesSettingsPage() {
                             placeholder="e.g. single-page"
                             className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal font-mono"
                           />
+                          <span className="font-mono text-[11px] text-muted dark:text-[#A8A8B8]">
+                            Must match the demo page: single-page, multi-page or full-stack.
+                          </span>
                         </div>
 
                         <div className="flex flex-col gap-1">
