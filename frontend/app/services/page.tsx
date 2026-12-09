@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { constructMetadata, siteUrl } from "@/lib/seo";
+import { constructMetadata, siteUrl, servicesFaqJsonLd } from "@/lib/seo";
 import { getServicesSettings, getServiceDemos } from "@/lib/api";
 import ServicesHero from "@/components/services/ServicesHero";
 import ServicesIncluded from "@/components/services/ServicesIncluded";
 import ServicesProcess from "@/components/services/ServicesProcess";
+import DemosSection from "@/components/services/DemosSection";
 import ServicesPricing from "@/components/services/ServicesPricing";
 import ServicesFaq from "@/components/services/ServicesFaq";
 import ServicesCta from "@/components/services/ServicesCta";
@@ -17,13 +18,20 @@ export const metadata: Metadata = constructMetadata({
 });
 
 export default async function ServicesPage() {
-  const [settings] = await Promise.all([
+  const [settings, demos] = await Promise.all([
     getServicesSettings(),
     getServiceDemos(),
   ]);
 
   return (
     <>
+      {/* FAQ Schema for Services Page (Rich Results & AEO) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(servicesFaqJsonLd),
+        }}
+      />
       <ServicesHero settings={settings} />
       <ServicesIncluded
         title={settings.includedTitle}
@@ -33,6 +41,7 @@ export default async function ServicesPage() {
         title={settings.processTitle}
         steps={settings.processSteps}
       />
+      <DemosSection demos={demos} />
       <ServicesPricing
         title={settings.pricingTitle}
         total={settings.pricingTotal}
