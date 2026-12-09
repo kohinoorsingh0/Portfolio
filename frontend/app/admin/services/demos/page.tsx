@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo, FormEvent } from "react";
+import { useState, useEffect, useMemo, FormEvent, ChangeEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import AdminShell from "@/components/admin/AdminShell";
 import { triggerRevalidation } from "@/lib/api";
 import { PACKAGES, SUB_CATEGORIES } from "@/lib/demoCategories";
@@ -13,6 +14,7 @@ export interface ServiceDemoItem {
   category: string;
   description: string;
   liveUrl: string;
+  imageUrl?: string;
   order: number;
   featured: boolean;
   visible: boolean;
@@ -26,6 +28,7 @@ interface DemoFormState {
   category: string;
   description: string;
   liveUrl: string;
+  imageUrl: string;
   order: number;
   featured: boolean;
   visible: boolean;
@@ -37,6 +40,7 @@ const DEFAULT_FORM: DemoFormState = {
   category: "",
   description: "",
   liveUrl: "",
+  imageUrl: "",
   order: 1,
   featured: false,
   visible: true,
@@ -58,6 +62,7 @@ export default function AdminServiceDemosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDemo, setEditingDemo] = useState<ServiceDemoItem | null>(null);
   const [formData, setFormData] = useState<DemoFormState>(DEFAULT_FORM);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   // Delete confirmation dialog state
   const [deletingDemo, setDeletingDemo] = useState<ServiceDemoItem | null>(
@@ -110,6 +115,7 @@ export default function AdminServiceDemosPage() {
       category: selectedFilter !== "All" ? selectedFilter : "",
       description: "",
       liveUrl: "",
+      imageUrl: "",
       order: maxOrder + 1,
       featured: false,
       visible: true,
@@ -128,6 +134,7 @@ export default function AdminServiceDemosPage() {
       category: demo.category,
       description: demo.description || "",
       liveUrl: demo.liveUrl,
+      imageUrl: demo.imageUrl || "",
       order: demo.order,
       featured: Boolean(demo.featured),
       visible: demo.visible !== false,
@@ -136,6 +143,56 @@ export default function AdminServiceDemosPage() {
     setModalErrorDetails([]);
     setSuccess(null);
     setIsModalOpen(true);
+  };
+
+  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!validTypes.includes(file.type)) {
+      setModalError("Invalid file type. Only JPG, PNG, and WEBP images are allowed.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setModalError("Screenshot file size exceeds the 5MB limit.");
+      e.target.value = "";
+      return;
+    }
+
+    setUploadingImage(true);
+    setModalError(null);
+    setModalErrorDetails([]);
+
+    try {
+      const uploadPayload = new FormData();
+      uploadPayload.append("file", file);
+
+      const res = await fetch(`${apiUrl.replace(/\/$/, "")}/admin/upload`, {
+        method: "POST",
+        credentials: "include",
+        body: uploadPayload,
+      });
+
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.url) {
+        setFormData((prev) => ({ ...prev, imageUrl: data.url }));
+      } else {
+        setModalError(data.error || "Failed to upload screenshot image.");
+      }
+    } catch {
+      setModalError("Network error uploading screenshot image.");
+    } finally {
+      setUploadingImage(false);
+      e.target.value = "";
+    }
   };
 
   const handleCloseModal = () => {
@@ -166,6 +223,7 @@ export default function AdminServiceDemosPage() {
             category: demo.category,
             description: demo.description || "",
             liveUrl: demo.liveUrl,
+            imageUrl: demo.imageUrl || "",
             order: demo.order,
             featured: Boolean(demo.featured),
             visible: updatedVisible,
@@ -214,6 +272,7 @@ export default function AdminServiceDemosPage() {
     const trimmedCategory = formData.category.trim();
     const trimmedDescription = formData.description.trim();
     const trimmedLiveUrl = formData.liveUrl.trim();
+    const trimmedImageUrl = formData.imageUrl.trim();
 
     if (!trimmedTitle) {
       setModalError("Title is required.");
@@ -242,6 +301,22 @@ export default function AdminServiceDemosPage() {
       return;
     }
 
+    if (trimmedImageUrl) {
+      try {
+        const parsedImage = new URL(trimmedImageUrl);
+        if (
+          parsedImage.protocol !== "http:" &&
+          parsedImage.protocol !== "https:"
+        ) {
+          setModalError("Image URL must be a valid http:// or https:// URL.");
+          return;
+        }
+      } catch {
+        setModalError("Image URL must be a valid http:// or https:// URL.");
+        return;
+      }
+    }
+
     setSaving(true);
 
     const payload = {
@@ -250,6 +325,7 @@ export default function AdminServiceDemosPage() {
       category: trimmedCategory,
       description: trimmedDescription,
       liveUrl: trimmedLiveUrl,
+      imageUrl: trimmedImageUrl,
       order: Number.isFinite(Number(formData.order))
         ? Math.trunc(Number(formData.order))
         : 0,
@@ -282,6 +358,7 @@ export default function AdminServiceDemosPage() {
         const savedDemo: ServiceDemoItem = {
           ...data.demo,
           package: data.demo?.package || payload.package,
+          imageUrl: data.demo?.imageUrl ?? payload.imageUrl,
         };
         if (editingDemo) {
           setDemos((prev) =>
@@ -576,14 +653,30 @@ export default function AdminServiceDemosPage() {
                     </td>
 
                     <td className="py-4 px-5">
-                      <div className="font-bold text-ink dark:text-cream text-base">
-                        {demo.title}
-                      </div>
-                      {demo.description && (
-                        <div className="text-xs text-muted dark:text-[#A8A8B8] mt-0.5 line-clamp-1 max-w-xs">
-                          {demo.description}
+                      <div className="flex items-center gap-3">
+                        {demo.imageUrl && (
+                          <div className="relative w-16 aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
+                            <Image
+                              src={demo.imageUrl}
+                              alt={`${demo.title} screenshot`}
+                              fill
+                              sizes="64px"
+                              className="object-cover"
+                              unoptimized
+                            />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-bold text-ink dark:text-cream text-base">
+                            {demo.title}
+                          </div>
+                          {demo.description && (
+                            <div className="text-xs text-muted dark:text-[#A8A8B8] mt-0.5 line-clamp-1 max-w-xs">
+                              {demo.description}
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </td>
 
                     <td className="py-4 px-5">
@@ -673,13 +766,27 @@ export default function AdminServiceDemosPage() {
             {filteredDemos.map((demo) => (
               <div key={demo._id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="font-mono text-[10px] text-muted dark:text-[#A8A8B8] block mb-1">
-                      Order #{demo.order}
-                    </span>
-                    <h3 className="font-bold text-base text-ink dark:text-cream break-words">
-                      {demo.title}
-                    </h3>
+                  <div className="flex items-center gap-3 min-w-0">
+                    {demo.imageUrl && (
+                      <div className="relative w-16 aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
+                        <Image
+                          src={demo.imageUrl}
+                          alt={`${demo.title} screenshot`}
+                          fill
+                          sizes="64px"
+                          className="object-cover"
+                          unoptimized
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <span className="font-mono text-[10px] text-muted dark:text-[#A8A8B8] block mb-1">
+                        Order #{demo.order}
+                      </span>
+                      <h3 className="font-bold text-base text-ink dark:text-cream break-words">
+                        {demo.title}
+                      </h3>
+                    </div>
                   </div>
 
                   <button
@@ -922,6 +1029,78 @@ export default function AdminServiceDemosPage() {
                 <span className="font-mono text-[11px] text-muted dark:text-[#A8A8B8]">
                   Must start with https:// and be unique across all demos.
                 </span>
+              </div>
+
+              {/* Screenshot image */}
+              <div className="flex flex-col gap-2">
+                <label
+                  htmlFor="field-demo-imageUrl"
+                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
+                >
+                  Screenshot image
+                </label>
+
+                {formData.imageUrl && (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative w-40 aspect-[16/10] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
+                      <Image
+                        src={formData.imageUrl}
+                        alt="Demo screenshot preview"
+                        fill
+                        sizes="160px"
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, imageUrl: "" }))
+                      }
+                      className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                    >
+                      Remove image
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-1.5">
+                  <input
+                    id="field-demo-imageFile"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingImage}
+                    onChange={handleImageFileChange}
+                    className="w-full text-base file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ink file:text-cream dark:file:bg-cream dark:file:text-ink hover:file:opacity-90 text-muted dark:text-[#A8A8B8] cursor-pointer disabled:opacity-60"
+                  />
+                  <span className="font-mono text-[11px] text-muted dark:text-[#A8A8B8]">
+                    {uploadingImage
+                      ? "Uploading screenshot..."
+                      : "JPG, PNG, or WEBP (max 5MB)"}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="field-demo-imageUrl"
+                    className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                  >
+                    or paste image URL
+                  </label>
+                  <input
+                    id="field-demo-imageUrl"
+                    type="url"
+                    value={formData.imageUrl}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        imageUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://res.cloudinary.com/.../screenshot.webp"
+                    className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                  />
+                </div>
               </div>
 
               {/* Description */}

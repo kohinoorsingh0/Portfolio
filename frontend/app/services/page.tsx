@@ -4,7 +4,7 @@ import { getServicesSettings, getServiceDemos } from "@/lib/api";
 import ServicesHero from "@/components/services/ServicesHero";
 import ServicesIncluded from "@/components/services/ServicesIncluded";
 import ServicesProcess from "@/components/services/ServicesProcess";
-import DemosSection from "@/components/services/DemosSection";
+import DemosGallery from "@/components/services/DemosGallery";
 import PricingSection from "@/components/services/PricingSection";
 import ServicesFaq from "@/components/services/ServicesFaq";
 import ServicesCta from "@/components/services/ServicesCta";
@@ -33,6 +33,7 @@ export default async function ServicesPage() {
         }}
       />
       <ServicesHero settings={settings} />
+      <DemosGallery demos={demos} />
       <ServicesIncluded
         title={settings.includedTitle}
         items={settings.includedItems}
@@ -41,7 +42,6 @@ export default async function ServicesPage() {
         title={settings.processTitle}
         steps={settings.processSteps}
       />
-      <DemosSection demos={demos} />
       <PricingSection settings={settings} />
       <ServicesFaq
         title={settings.faqTitle}

@@ -49,6 +49,13 @@ export const serviceDemoZodSchema = z.object({
     .refine(isValidHttpUrl, {
       message: "Live URL must be a valid http:// or https:// URL",
     }),
+  imageUrl: z
+    .string()
+    .trim()
+    .default("")
+    .refine((val) => val === "" || isValidHttpUrl(val), {
+      message: "Image URL must be a valid http:// or https:// URL",
+    }),
   order: z.number().int("Order must be an integer").default(0),
   featured: z.boolean().default(false),
   visible: z.boolean().default(true),
@@ -90,6 +97,11 @@ const serviceDemoSchema = new Schema<IServiceDemoDocument>(
     liveUrl: {
       type: String,
       required: true,
+      trim: true,
+    },
+    imageUrl: {
+      type: String,
+      default: "",
       trim: true,
     },
     order: {

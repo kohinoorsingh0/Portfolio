@@ -131,6 +131,7 @@ export interface ServiceDemoData {
   category: string;
   description: string;
   liveUrl: string;
+  imageUrl?: string;
   order: number;
   featured: boolean;
   visible?: boolean;
