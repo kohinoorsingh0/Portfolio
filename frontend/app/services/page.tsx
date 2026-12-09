@@ -5,7 +5,7 @@ import ServicesHero from "@/components/services/ServicesHero";
 import ServicesIncluded from "@/components/services/ServicesIncluded";
 import ServicesProcess from "@/components/services/ServicesProcess";
 import DemosSection from "@/components/services/DemosSection";
-import ServicesPricing from "@/components/services/ServicesPricing";
+import PricingSection from "@/components/services/PricingSection";
 import ServicesFaq from "@/components/services/ServicesFaq";
 import ServicesCta from "@/components/services/ServicesCta";
 
@@ -42,16 +42,13 @@ export default async function ServicesPage() {
         steps={settings.processSteps}
       />
       <DemosSection demos={demos} />
-      <ServicesPricing
-        title={settings.pricingTitle}
-        total={settings.pricingTotal}
-        advance={settings.pricingAdvance}
-        onDelivery={settings.pricingOnDelivery}
-        includes={settings.pricingIncludes}
-        domainNote={settings.pricingDomainNote}
-        launchNote={settings.pricingLaunchNote}
+      <PricingSection settings={settings} />
+      <ServicesFaq
+        title={settings.faqTitle}
+        faqs={settings.faqs}
+        paymentIndia={settings.paymentIndia}
+        paymentInternational={settings.paymentInternational}
       />
-      <ServicesFaq title={settings.faqTitle} faqs={settings.faqs} />
       <ServicesCta
         aboutLine={settings.aboutLine}
         ctaTitle={settings.ctaTitle}

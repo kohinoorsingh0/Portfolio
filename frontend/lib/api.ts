@@ -82,6 +82,16 @@ export interface ServiceFaqData {
   answer: string;
 }
 
+export interface ServicePricingTierData {
+  name: string;
+  tagline: string;
+  priceInr: number;
+  priceUsd: number;
+  features: string[];
+  popular: boolean;
+  order: number;
+}
+
 export interface ServiceSettingsData {
   heroEyebrow: string;
   heroTitle: string;
@@ -93,6 +103,11 @@ export interface ServiceSettingsData {
   processTitle: string;
   processSteps: ServiceProcessStepData[];
   pricingTitle: string;
+  pricingTiers: ServicePricingTierData[];
+  intlExtras: string[];
+  paymentIndia: string;
+  paymentInternational: string;
+  pricingNote: string;
   pricingTotal: string;
   pricingAdvance: string;
   pricingOnDelivery: string;
@@ -283,6 +298,74 @@ export const FALLBACK_SERVICES: ServiceSettingsData = {
     },
   ],
   pricingTitle: "Pricing",
+  pricingTiers: [
+    {
+      name: "Single Page",
+      tagline: "One page, everything on it — scroll, read, message.",
+      priceInr: 2999,
+      priceUsd: 99,
+      features: [
+        "1-page custom website",
+        "Mobile-perfect design",
+        "WhatsApp and call buttons",
+        "Google Map to your shop",
+        "Booking / enquiry form",
+        "2 revisions included",
+      ],
+      popular: true,
+      order: 1,
+    },
+    {
+      name: "Multi-Page",
+      tagline: "Up to 5 pages — Home, About, Services, Gallery, Contact.",
+      priceInr: 4999,
+      priceUsd: 149,
+      features: [
+        "Everything in Single Page",
+        "Up to 5 pages",
+        "Photo gallery",
+        "2 revisions included",
+      ],
+      popular: false,
+      order: 2,
+    },
+    {
+      name: "Dynamic",
+      tagline:
+        "Content that updates — gallery, offers and timings without code changes.",
+      priceInr: 7999,
+      priceUsd: 199,
+      features: [
+        "Everything in Multi-Page",
+        "Dynamic sections (gallery, offers)",
+        "Blog / updates section",
+        "2 revisions included",
+      ],
+      popular: false,
+      order: 3,
+    },
+    {
+      name: "Full-Stack + Admin",
+      tagline:
+        "Your own admin panel — edit text, photos and prices yourself.",
+      priceInr: 12999,
+      priceUsd: 299,
+      features: [
+        "Everything in Dynamic",
+        "Admin panel to edit your site",
+        "Database + login for you",
+        "2 revisions included",
+      ],
+      popular: false,
+      order: 4,
+    },
+  ],
+  intlExtras: ["Basic SEO setup", "1 month support"],
+  paymentIndia: "50% advance via UPI to start, 50% on delivery.",
+  paymentInternational:
+    "50% advance via PayPal to start, 50% on delivery. PayPal protects your payment.",
+  pricingNote:
+    "All prices include 2 revisions. Domain not included — bring your own domain, or ask me to help you get one.",
   pricingTotal: "$99 total",
   pricingAdvance: "$50 advance via PayPal to start",
   pricingOnDelivery: "$49 when your website is live",

@@ -1,15 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ServiceFaqData } from "@/lib/api";
+import { getRegion, Region } from "@/lib/region";
 
 interface ServicesFaqProps {
   title: string;
   faqs: ServiceFaqData[];
+  paymentIndia?: string;
+  paymentInternational?: string;
 }
 
-export default function ServicesFaq({ title, faqs }: ServicesFaqProps) {
+export default function ServicesFaq({
+  title,
+  faqs,
+  paymentIndia,
+  paymentInternational,
+}: ServicesFaqProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [region, setRegion] = useState<Region>("intl");
+
+  useEffect(() => {
+    let active = true;
+    getRegion().then((detected) => {
+      if (active) {
+        setRegion(detected);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleIndex = (idx: number) => {
     setOpenIndex((prev) => (prev === idx ? null : idx));
@@ -70,7 +91,14 @@ export default function ServicesFaq({ title, faqs }: ServicesFaqProps) {
                     aria-labelledby={buttonId}
                     className="px-5 sm:px-7 pb-5 sm:pb-6 pt-0 text-sm sm:text-base text-muted dark:text-[#A8A8B8] leading-relaxed border-t border-black/5 dark:border-white/5"
                   >
-                    <p className="pt-4">{faq.answer}</p>
+                    {/* Payment answer is region-aware — India sees UPI, others see PayPal. */}
+                    <p className="pt-4">
+                      {faq.question === "How do I pay?"
+                        ? region === "in"
+                          ? paymentIndia || faq.answer
+                          : paymentInternational || faq.answer
+                        : faq.answer}
+                    </p>
                   </div>
                 )}
               </div>

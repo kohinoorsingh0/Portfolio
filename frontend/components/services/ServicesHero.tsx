@@ -1,4 +1,5 @@
-import { ServiceSettingsData } from "@/lib/api";
+import { ServiceSettingsData, FALLBACK_SERVICES } from "@/lib/api";
+import HeroPriceBadge from "@/components/services/HeroPriceBadge";
 
 interface ServicesHeroProps {
   settings: ServiceSettingsData;
@@ -31,6 +32,16 @@ function renderHighlightedTitle(title: string, highlightWord: string) {
 }
 
 export default function ServicesHero({ settings }: ServicesHeroProps) {
+  const sortedTiers = (
+    Array.isArray(settings.pricingTiers) && settings.pricingTiers.length > 0
+      ? settings.pricingTiers
+      : FALLBACK_SERVICES.pricingTiers
+  )
+    .slice()
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  const startingTier = sortedTiers[0] || FALLBACK_SERVICES.pricingTiers[0];
+
   return (
     <section className="relative overflow-hidden bg-cream dark:bg-navy pt-8 sm:pt-14 pb-16 sm:pb-24 border-b border-black/5 dark:border-white/5 transition-colors duration-300">
       {/* Soft Radial Orb Background Decoration */}
@@ -62,12 +73,11 @@ export default function ServicesHero({ settings }: ServicesHeroProps) {
           </p>
         )}
 
-        {/* Price Badge Pill */}
-        {settings.priceBadge && (
-          <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-lime text-ink border border-ink/15 dark:border-lime/40 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-[4px_5px_0_#14121F] dark:shadow-[4px_5px_0_#050814] select-none">
-            <span>{settings.priceBadge}</span>
-          </div>
-        )}
+        {/* Region-Aware Price Badge Pill */}
+        <HeroPriceBadge
+          priceInr={startingTier.priceInr}
+          priceUsd={startingTier.priceUsd}
+        />
       </div>
     </section>
   );
