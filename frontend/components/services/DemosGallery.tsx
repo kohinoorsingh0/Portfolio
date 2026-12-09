@@ -11,6 +11,7 @@ export default function DemosGallery({ demos }: DemosGalleryProps) {
       (d) =>
         d &&
         d.visible !== false &&
+        d.showInGallery !== false &&
         typeof d.imageUrl === "string" &&
         d.imageUrl.trim().length > 0
     )
@@ -22,7 +23,7 @@ export default function DemosGallery({ demos }: DemosGalleryProps) {
       return (a.order ?? 0) - (b.order ?? 0);
     });
 
-  {/* Gallery shows only demos with a screenshot. Demos and screenshots are added later from Admin (/admin/services/demos) — the gallery stays hidden until the first screenshot exists. Do NOT seed demos or images. */}
+  {/* Gallery shows only visible demos with a screenshot where showInGallery !== false. Demos saved before showInGallery existed default to showing; setting it to false keeps a demo only on its sub-category page. The gallery stays hidden when empty. Do NOT seed demos or images. */}
   if (galleryDemos.length === 0) {
     return null;
   }
