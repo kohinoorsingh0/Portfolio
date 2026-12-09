@@ -83,6 +83,91 @@ export const DEFAULT_FAQS: Array<{
   },
 ];
 
+export const DEFAULT_PRICING_TIERS: Array<{
+  name: string;
+  tagline: string;
+  priceInr: number;
+  priceUsd: number;
+  features: string[];
+  popular: boolean;
+  order: number;
+}> = [
+  {
+    name: "Single Page",
+    tagline: "One page, everything on it — scroll, read, message.",
+    priceInr: 2999,
+    priceUsd: 99,
+    features: [
+      "1-page custom website",
+      "Mobile-perfect design",
+      "WhatsApp and call buttons",
+      "Google Map to your shop",
+      "Booking / enquiry form",
+      "2 revisions included",
+    ],
+    popular: true,
+    order: 1,
+  },
+  {
+    name: "Multi-Page",
+    tagline: "Up to 5 pages — Home, About, Services, Gallery, Contact.",
+    priceInr: 4999,
+    priceUsd: 149,
+    features: [
+      "Everything in Single Page",
+      "Up to 5 pages",
+      "Photo gallery",
+      "2 revisions included",
+    ],
+    popular: false,
+    order: 2,
+  },
+  {
+    name: "Dynamic",
+    tagline:
+      "Content that updates — gallery, offers and timings without code changes.",
+    priceInr: 7999,
+    priceUsd: 199,
+    features: [
+      "Everything in Multi-Page",
+      "Dynamic sections (gallery, offers)",
+      "Blog / updates section",
+      "2 revisions included",
+    ],
+    popular: false,
+    order: 3,
+  },
+  {
+    name: "Full-Stack + Admin",
+    tagline:
+      "Your own admin panel — edit text, photos and prices yourself.",
+    priceInr: 12999,
+    priceUsd: 299,
+    features: [
+      "Everything in Dynamic",
+      "Admin panel to edit your site",
+      "Database + login for you",
+      "2 revisions included",
+    ],
+    popular: false,
+    order: 4,
+  },
+];
+
+export const DEFAULT_INTL_EXTRAS: string[] = [
+  "Basic SEO setup",
+  "1 month support",
+];
+
+export const DEFAULT_PAYMENT_INDIA =
+  "50% advance via UPI to start, 50% on delivery.";
+
+export const DEFAULT_PAYMENT_INTERNATIONAL =
+  "50% advance via PayPal to start, 50% on delivery. PayPal protects your payment.";
+
+export const DEFAULT_PRICING_NOTE =
+  "All prices include 2 revisions. Domain not included — bring your own domain, or ask me to help you get one.";
+
 const processStepZodSchema = z.object({
   step: z.number().int("Step must be an integer").min(1, "Step must be at least 1"),
   title: z
@@ -116,6 +201,30 @@ const arrayItemStringSchema = z
   .min(1, "Item cannot be empty")
   .max(200, "Item cannot exceed 200 characters");
 
+const pricingTierZodSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Tier name is required")
+    .max(100, "Tier name cannot exceed 100 characters"),
+  tagline: z
+    .string()
+    .trim()
+    .max(200, "Tier tagline cannot exceed 200 characters")
+    .default(""),
+  priceInr: z
+    .number()
+    .int("INR price must be an integer")
+    .min(0, "INR price must be 0 or more"),
+  priceUsd: z
+    .number()
+    .int("USD price must be an integer")
+    .min(0, "USD price must be 0 or more"),
+  features: z.array(arrayItemStringSchema).default([]),
+  popular: z.boolean().default(false),
+  order: z.number().int("Order must be an integer").default(0),
+});
+
 const urlOrRelativePathSchema = (errorMsg: string) =>
   z
     .string()
@@ -143,6 +252,12 @@ export const serviceSettingsZodSchema = z.object({
   processTitle: z.string().trim().default("How it works"),
   processSteps: z.array(processStepZodSchema).default(DEFAULT_PROCESS_STEPS),
   pricingTitle: z.string().trim().default("Pricing"),
+  pricingTiers: z.array(pricingTierZodSchema).default(DEFAULT_PRICING_TIERS),
+  intlExtras: z.array(arrayItemStringSchema).default(DEFAULT_INTL_EXTRAS),
+  paymentIndia: z.string().trim().default(DEFAULT_PAYMENT_INDIA),
+  paymentInternational: z.string().trim().default(DEFAULT_PAYMENT_INTERNATIONAL),
+  pricingNote: z.string().trim().default(DEFAULT_PRICING_NOTE),
+  // Deprecated: single-price fields, replaced by pricingTiers — kept for backward compatibility, do not use in new code
   pricingTotal: z.string().trim().default("$99 total"),
   pricingAdvance: z
     .string()
@@ -208,6 +323,19 @@ const faqSchema = new Schema(
   { _id: false }
 );
 
+const pricingTierSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    tagline: { type: String, default: "", trim: true },
+    priceInr: { type: Number, required: true, min: 0 },
+    priceUsd: { type: Number, required: true, min: 0 },
+    features: { type: [String], default: [] },
+    popular: { type: Boolean, default: false },
+    order: { type: Number, default: 0 },
+  },
+  { _id: false }
+);
+
 const serviceSettingsSchema = new Schema<IServiceSettingsDocument>(
   {
     heroEyebrow: { type: String, default: "SERVICES", trim: true },
@@ -236,6 +364,34 @@ const serviceSettingsSchema = new Schema<IServiceSettingsDocument>(
       default: () => DEFAULT_PROCESS_STEPS.map((s) => ({ ...s })),
     },
     pricingTitle: { type: String, default: "Pricing", trim: true },
+    pricingTiers: {
+      type: [pricingTierSchema],
+      default: () =>
+        DEFAULT_PRICING_TIERS.map((t) => ({
+          ...t,
+          features: [...t.features],
+        })),
+    },
+    intlExtras: {
+      type: [String],
+      default: () => [...DEFAULT_INTL_EXTRAS],
+    },
+    paymentIndia: {
+      type: String,
+      default: DEFAULT_PAYMENT_INDIA,
+      trim: true,
+    },
+    paymentInternational: {
+      type: String,
+      default: DEFAULT_PAYMENT_INTERNATIONAL,
+      trim: true,
+    },
+    pricingNote: {
+      type: String,
+      default: DEFAULT_PRICING_NOTE,
+      trim: true,
+    },
+    // Deprecated: single-price fields, replaced by pricingTiers — kept for backward compatibility, do not use in new code
     pricingTotal: { type: String, default: "$99 total", trim: true },
     pricingAdvance: {
       type: String,

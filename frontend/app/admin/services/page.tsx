@@ -16,6 +16,16 @@ interface FaqItem {
   answer: string;
 }
 
+interface PricingTierFormItem {
+  name: string;
+  tagline: string;
+  priceInr: string;
+  priceUsd: string;
+  features: string[];
+  popular: boolean;
+  order: number;
+}
+
 interface ServiceSettingsForm {
   heroEyebrow: string;
   heroTitle: string;
@@ -27,12 +37,11 @@ interface ServiceSettingsForm {
   processTitle: string;
   processSteps: ProcessStepItem[];
   pricingTitle: string;
-  pricingTotal: string;
-  pricingAdvance: string;
-  pricingOnDelivery: string;
-  pricingIncludes: string[];
-  pricingDomainNote: string;
-  pricingLaunchNote: string;
+  pricingTiers: PricingTierFormItem[];
+  intlExtras: string[];
+  paymentIndia: string;
+  paymentInternational: string;
+  pricingNote: string;
   faqTitle: string;
   faqs: FaqItem[];
   aboutLine: string;
@@ -53,12 +62,11 @@ const INITIAL_FORM: ServiceSettingsForm = {
   processTitle: "",
   processSteps: [],
   pricingTitle: "",
-  pricingTotal: "",
-  pricingAdvance: "",
-  pricingOnDelivery: "",
-  pricingIncludes: [],
-  pricingDomainNote: "",
-  pricingLaunchNote: "",
+  pricingTiers: [],
+  intlExtras: [],
+  paymentIndia: "",
+  paymentInternational: "",
+  pricingNote: "",
   faqTitle: "",
   faqs: [],
   aboutLine: "",
@@ -248,14 +256,43 @@ export default function AdminServicesSettingsPage() {
                   }))
                 : [],
               pricingTitle: data.pricingTitle || "",
-              pricingTotal: data.pricingTotal || "",
-              pricingAdvance: data.pricingAdvance || "",
-              pricingOnDelivery: data.pricingOnDelivery || "",
-              pricingIncludes: Array.isArray(data.pricingIncludes)
-                ? data.pricingIncludes
+              pricingTiers: Array.isArray(data.pricingTiers)
+                ? data.pricingTiers.map(
+                    (
+                      t: {
+                        name?: string;
+                        tagline?: string;
+                        priceInr?: number;
+                        priceUsd?: number;
+                        features?: string[];
+                        popular?: boolean;
+                        order?: number;
+                      },
+                      idx: number
+                    ) => ({
+                      name: t.name || "",
+                      tagline: t.tagline || "",
+                      priceInr:
+                        typeof t.priceInr === "number"
+                          ? String(t.priceInr)
+                          : "",
+                      priceUsd:
+                        typeof t.priceUsd === "number"
+                          ? String(t.priceUsd)
+                          : "",
+                      features: Array.isArray(t.features) ? t.features : [],
+                      popular: Boolean(t.popular),
+                      order:
+                        typeof t.order === "number" ? t.order : idx + 1,
+                    })
+                  )
                 : [],
-              pricingDomainNote: data.pricingDomainNote || "",
-              pricingLaunchNote: data.pricingLaunchNote || "",
+              intlExtras: Array.isArray(data.intlExtras)
+                ? data.intlExtras
+                : [],
+              paymentIndia: data.paymentIndia || "",
+              paymentInternational: data.paymentInternational || "",
+              pricingNote: data.pricingNote || "",
               faqTitle: data.faqTitle || "",
               faqs: Array.isArray(data.faqs)
                 ? data.faqs.map((f: FaqItem) => ({
@@ -388,6 +425,103 @@ export default function AdminServicesSettingsPage() {
     }));
   };
 
+  // Pricing tiers handlers
+  const handleTierFieldChange = (
+    index: number,
+    field: "name" | "tagline" | "priceInr" | "priceUsd",
+    value: string
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      pricingTiers: prev.pricingTiers.map((t, idx) =>
+        idx === index ? { ...t, [field]: value } : t
+      ),
+    }));
+    setError(null);
+    setErrorDetails([]);
+    setSuccess(null);
+  };
+
+  const handleTierOrderChange = (index: number, value: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      pricingTiers: prev.pricingTiers.map((t, idx) =>
+        idx === index ? { ...t, order: value } : t
+      ),
+    }));
+    setError(null);
+    setErrorDetails([]);
+    setSuccess(null);
+  };
+
+  const handleTierFeaturesChange = (index: number, nextFeatures: string[]) => {
+    setFormData((prev) => ({
+      ...prev,
+      pricingTiers: prev.pricingTiers.map((t, idx) =>
+        idx === index ? { ...t, features: nextFeatures } : t
+      ),
+    }));
+    setError(null);
+    setErrorDetails([]);
+    setSuccess(null);
+  };
+
+  const handleToggleTierPopular = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      pricingTiers: prev.pricingTiers.map((t, idx) => ({
+        ...t,
+        popular: idx === index,
+      })),
+    }));
+    setError(null);
+    setErrorDetails([]);
+    setSuccess(null);
+  };
+
+  const handleAddTier = () => {
+    setFormData((prev) => {
+      const nextOrder =
+        prev.pricingTiers.length > 0
+          ? Math.max(...prev.pricingTiers.map((t) => t.order || 0)) + 1
+          : 1;
+      return {
+        ...prev,
+        pricingTiers: [
+          ...prev.pricingTiers,
+          {
+            name: "",
+            tagline: "",
+            priceInr: "0",
+            priceUsd: "0",
+            features: [],
+            popular: prev.pricingTiers.length === 0,
+            order: nextOrder,
+          },
+        ],
+      };
+    });
+    setError(null);
+    setErrorDetails([]);
+    setSuccess(null);
+  };
+
+  const handleRemoveTier = (index: number) => {
+    setFormData((prev) => {
+      const remaining = prev.pricingTiers.filter((_, idx) => idx !== index);
+      if (remaining.length > 0 && !remaining.some((t) => t.popular)) {
+        remaining[0] = { ...remaining[0], popular: true };
+      }
+      return {
+        ...prev,
+        pricingTiers: remaining,
+      };
+    });
+    setError(null);
+    setErrorDetails([]);
+    setSuccess(null);
+  };
+
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
@@ -454,15 +588,83 @@ export default function AdminServicesSettingsPage() {
       }
     });
 
-    const cleanedPricingIncludes = formData.pricingIncludes.map((item) =>
-      item.trim()
-    );
-    cleanedPricingIncludes.forEach((item, idx) => {
+    const cleanedPricingTiers = formData.pricingTiers.map((tier, idx) => {
+      const tierNum = idx + 1;
+      const trimmedName = tier.name.trim();
+      const trimmedTagline = tier.tagline.trim();
+      const rawInr = tier.priceInr.trim();
+      const rawUsd = tier.priceUsd.trim();
+      const parsedInr = rawInr === "" ? NaN : Number(rawInr);
+      const parsedUsd = rawUsd === "" ? NaN : Number(rawUsd);
+      const cleanedFeatures = tier.features.map((f) => f.trim());
+
+      if (!trimmedName) {
+        validationIssues.push(`Tier #${tierNum} name is required.`);
+      } else if (trimmedName.length > 100) {
+        validationIssues.push(
+          `Tier #${tierNum} name cannot exceed 100 characters.`
+        );
+      }
+
+      if (trimmedTagline.length > 200) {
+        validationIssues.push(
+          `Tier #${tierNum} tagline cannot exceed 200 characters.`
+        );
+      }
+
+      if (!Number.isInteger(parsedInr) || parsedInr < 0) {
+        validationIssues.push(
+          `Tier #${tierNum} INR price must be a whole number ≥ 0.`
+        );
+      }
+
+      if (!Number.isInteger(parsedUsd) || parsedUsd < 0) {
+        validationIssues.push(
+          `Tier #${tierNum} USD price must be a whole number ≥ 0.`
+        );
+      }
+
+      cleanedFeatures.forEach((feat, fIdx) => {
+        if (!feat) {
+          validationIssues.push(
+            `Tier #${tierNum} feature #${fIdx + 1} cannot be empty.`
+          );
+        } else if (feat.length > 200) {
+          validationIssues.push(
+            `Tier #${tierNum} feature #${fIdx + 1} cannot exceed 200 characters.`
+          );
+        }
+      });
+
+      return {
+        name: trimmedName,
+        tagline: trimmedTagline,
+        priceInr: parsedInr,
+        priceUsd: parsedUsd,
+        features: cleanedFeatures,
+        popular: Boolean(tier.popular),
+        order: Number.isFinite(Number(tier.order))
+          ? Math.trunc(Number(tier.order))
+          : tierNum,
+      };
+    });
+
+    if (
+      cleanedPricingTiers.length > 0 &&
+      cleanedPricingTiers.filter((t) => t.popular).length !== 1
+    ) {
+      validationIssues.push("Exactly one pricing tier must be marked popular.");
+    }
+
+    const cleanedIntlExtras = formData.intlExtras.map((item) => item.trim());
+    cleanedIntlExtras.forEach((item, idx) => {
       if (!item) {
-        validationIssues.push(`Pricing include #${idx + 1} cannot be empty.`);
+        validationIssues.push(
+          `International extra #${idx + 1} cannot be empty.`
+        );
       } else if (item.length > 200) {
         validationIssues.push(
-          `Pricing include #${idx + 1} cannot exceed 200 characters.`
+          `International extra #${idx + 1} cannot exceed 200 characters.`
         );
       }
     });
@@ -496,7 +698,7 @@ export default function AdminServicesSettingsPage() {
 
     setSaving(true);
 
-    const payload: ServiceSettingsForm = {
+    const payload = {
       heroEyebrow: formData.heroEyebrow.trim(),
       heroTitle: trimmedHeroTitle,
       heroHighlightWord: formData.heroHighlightWord.trim(),
@@ -507,12 +709,11 @@ export default function AdminServicesSettingsPage() {
       processTitle: formData.processTitle.trim(),
       processSteps: cleanedProcessSteps,
       pricingTitle: formData.pricingTitle.trim(),
-      pricingTotal: formData.pricingTotal.trim(),
-      pricingAdvance: formData.pricingAdvance.trim(),
-      pricingOnDelivery: formData.pricingOnDelivery.trim(),
-      pricingIncludes: cleanedPricingIncludes,
-      pricingDomainNote: formData.pricingDomainNote.trim(),
-      pricingLaunchNote: formData.pricingLaunchNote.trim(),
+      pricingTiers: cleanedPricingTiers,
+      intlExtras: cleanedIntlExtras,
+      paymentIndia: formData.paymentIndia.trim(),
+      paymentInternational: formData.paymentInternational.trim(),
+      pricingNote: formData.pricingNote.trim(),
       faqTitle: formData.faqTitle.trim(),
       faqs: cleanedFaqs,
       aboutLine: formData.aboutLine.trim(),
@@ -546,6 +747,36 @@ export default function AdminServicesSettingsPage() {
           setFormData((prev) => ({
             ...prev,
             ...data.settings,
+            pricingTiers: Array.isArray(data.settings.pricingTiers)
+              ? data.settings.pricingTiers.map(
+                  (
+                    t: {
+                      name?: string;
+                      tagline?: string;
+                      priceInr?: number;
+                      priceUsd?: number;
+                      features?: string[];
+                      popular?: boolean;
+                      order?: number;
+                    },
+                    idx: number
+                  ) => ({
+                    name: t.name || "",
+                    tagline: t.tagline || "",
+                    priceInr:
+                      typeof t.priceInr === "number"
+                        ? String(t.priceInr)
+                        : "",
+                    priceUsd:
+                      typeof t.priceUsd === "number"
+                        ? String(t.priceUsd)
+                        : "",
+                    features: Array.isArray(t.features) ? t.features : [],
+                    popular: Boolean(t.popular),
+                    order: typeof t.order === "number" ? t.order : idx + 1,
+                  })
+                )
+              : prev.pricingTiers,
             processSteps: Array.isArray(data.settings.processSteps)
               ? data.settings.processSteps.map(
                   (s: ProcessStepItem, idx: number) => ({
@@ -916,94 +1147,237 @@ export default function AdminServicesSettingsPage() {
               4. Pricing
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="field-pricingTitle"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Pricing Title
-                </label>
-                <input
-                  id="field-pricingTitle"
-                  type="text"
-                  value={formData.pricingTitle}
-                  onChange={(e) =>
-                    handleStringChange("pricingTitle", e.target.value)
-                  }
-                  placeholder="Pricing"
-                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="field-pricingTotal"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Total Price Label
-                </label>
-                <input
-                  id="field-pricingTotal"
-                  type="text"
-                  value={formData.pricingTotal}
-                  onChange={(e) =>
-                    handleStringChange("pricingTotal", e.target.value)
-                  }
-                  placeholder="$99 total"
-                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="field-pricingAdvance"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Advance Payment Copy
-                </label>
-                <input
-                  id="field-pricingAdvance"
-                  type="text"
-                  value={formData.pricingAdvance}
-                  onChange={(e) =>
-                    handleStringChange("pricingAdvance", e.target.value)
-                  }
-                  placeholder="$50 advance via PayPal to start"
-                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="field-pricingOnDelivery"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  On Delivery Payment Copy
-                </label>
-                <input
-                  id="field-pricingOnDelivery"
-                  type="text"
-                  value={formData.pricingOnDelivery}
-                  onChange={(e) =>
-                    handleStringChange("pricingOnDelivery", e.target.value)
-                  }
-                  placeholder="$49 when your website is live"
-                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
-                />
-              </div>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="field-pricingTitle"
+                className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
+              >
+                Pricing Section Title
+              </label>
+              <input
+                id="field-pricingTitle"
+                type="text"
+                value={formData.pricingTitle}
+                onChange={(e) =>
+                  handleStringChange("pricingTitle", e.target.value)
+                }
+                placeholder="Pricing"
+                className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+              />
             </div>
 
+            {/* (a) Pricing Tiers Editor */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream">
+                  Pricing Tiers (India ₹ &amp; International $)
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAddTier}
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full border border-black/15 dark:border-white/15 bg-[#FAF8F5] dark:bg-[#0B0F24] hover:border-royal dark:hover:border-lime text-xs font-mono font-semibold text-ink dark:text-cream transition-colors cursor-pointer select-none"
+                >
+                  <span aria-hidden="true">+</span>
+                  <span>Add Tier</span>
+                </button>
+              </div>
+
+              {formData.pricingTiers.length === 0 ? (
+                <p className="text-xs font-mono text-muted dark:text-[#A8A8B8] p-4 rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-dashed border-black/15 dark:border-white/15">
+                  No pricing tiers yet. Click &ldquo;Add Tier&rdquo; to add one.
+                </p>
+              ) : (
+                <div className="space-y-5">
+                  {formData.pricingTiers.map((tier, idx) => (
+                    <div
+                      key={`pricing-tier-${idx}`}
+                      className="p-4 sm:p-5 rounded-2xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/10 dark:border-white/10 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/5 dark:border-white/5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="font-mono text-xs font-bold uppercase tracking-wider text-royal dark:text-[#7888FF]">
+                            Tier #{idx + 1}
+                          </span>
+                          {tier.popular && (
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-lime text-ink">
+                              Most Popular
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTierPopular(idx)}
+                            aria-pressed={tier.popular}
+                            className={`min-h-[44px] px-3.5 py-2 rounded-xl font-mono text-xs font-semibold border transition-colors cursor-pointer select-none ${
+                              tier.popular
+                                ? "bg-lime text-ink border-ink/20"
+                                : "bg-white dark:bg-[#121730] text-muted dark:text-[#A8A8B8] border-black/15 dark:border-white/15 hover:border-royal dark:hover:border-lime"
+                            }`}
+                          >
+                            {tier.popular ? "★ Popular" : "Set Popular"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTier(idx)}
+                            aria-label={`Remove tier ${idx + 1}`}
+                            className="min-w-[44px] min-h-[44px] rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 flex items-center justify-center font-bold text-sm cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor={`tier-name-${idx}`}
+                            className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                          >
+                            Tier Name <span className="text-coral">*</span>
+                          </label>
+                          <input
+                            id={`tier-name-${idx}`}
+                            type="text"
+                            required
+                            maxLength={100}
+                            value={tier.name}
+                            onChange={(e) =>
+                              handleTierFieldChange(idx, "name", e.target.value)
+                            }
+                            placeholder="e.g. Single Page"
+                            className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor={`tier-order-${idx}`}
+                            className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                          >
+                            Display Order
+                          </label>
+                          <input
+                            id={`tier-order-${idx}`}
+                            type="number"
+                            min="0"
+                            value={tier.order}
+                            onChange={(e) =>
+                              handleTierOrderChange(
+                                idx,
+                                parseInt(e.target.value, 10) || 0
+                              )
+                            }
+                            className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1 sm:col-span-2">
+                          <label
+                            htmlFor={`tier-tagline-${idx}`}
+                            className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                          >
+                            Tagline
+                          </label>
+                          <input
+                            id={`tier-tagline-${idx}`}
+                            type="text"
+                            maxLength={200}
+                            value={tier.tagline}
+                            onChange={(e) =>
+                              handleTierFieldChange(
+                                idx,
+                                "tagline",
+                                e.target.value
+                              )
+                            }
+                            placeholder="e.g. One page, everything on it — scroll, read, message."
+                            className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor={`tier-priceInr-${idx}`}
+                            className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                          >
+                            India Price (₹ INR) <span className="text-coral">*</span>
+                          </label>
+                          <input
+                            id={`tier-priceInr-${idx}`}
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            value={tier.priceInr}
+                            onChange={(e) =>
+                              handleTierFieldChange(
+                                idx,
+                                "priceInr",
+                                e.target.value
+                              )
+                            }
+                            placeholder="2999"
+                            className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1">
+                          <label
+                            htmlFor={`tier-priceUsd-${idx}`}
+                            className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                          >
+                            International Price ($ USD) <span className="text-coral">*</span>
+                          </label>
+                          <input
+                            id={`tier-priceUsd-${idx}`}
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            value={tier.priceUsd}
+                            onChange={(e) =>
+                              handleTierFieldChange(
+                                idx,
+                                "priceUsd",
+                                e.target.value
+                              )
+                            }
+                            placeholder="99"
+                            className="w-full px-3.5 py-2.5 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                          />
+                        </div>
+                      </div>
+
+                      <EditableStringList
+                        idPrefix={`tier-${idx}-feature`}
+                        label="Tier Features"
+                        items={tier.features}
+                        placeholder="e.g. 1-page custom website"
+                        addLabel="Add Feature"
+                        onChange={(nextFeatures) =>
+                          handleTierFeaturesChange(idx, nextFeatures)
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* (b) International Extras */}
             <EditableStringList
-              idPrefix="pricing-include"
-              label="Pricing Includes"
-              items={formData.pricingIncludes}
-              placeholder="e.g. 1-page custom website"
-              addLabel="Add Pricing Item"
+              idPrefix="intl-extra"
+              label="International Extras (Non-India visitors only)"
+              items={formData.intlExtras}
+              placeholder="e.g. Basic SEO setup"
+              addLabel="Add Extra"
               onChange={(nextItems) => {
                 setFormData((prev) => ({
                   ...prev,
-                  pricingIncludes: nextItems,
+                  intlExtras: nextItems,
                 }));
                 setError(null);
                 setErrorDetails([]);
@@ -1011,41 +1385,61 @@ export default function AdminServicesSettingsPage() {
               }}
             />
 
-            <div className="grid grid-cols-1 gap-5">
+            {/* (c) Regional Payment Lines & Pricing Note */}
+            <div className="grid grid-cols-1 gap-5 pt-2 border-t border-black/5 dark:border-white/5">
               <div className="flex flex-col gap-1.5">
                 <label
-                  htmlFor="field-pricingDomainNote"
+                  htmlFor="field-paymentIndia"
                   className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
                 >
-                  Domain Note
+                  India Payment Terms
                 </label>
                 <input
-                  id="field-pricingDomainNote"
+                  id="field-paymentIndia"
                   type="text"
-                  value={formData.pricingDomainNote}
+                  value={formData.paymentIndia}
                   onChange={(e) =>
-                    handleStringChange("pricingDomainNote", e.target.value)
+                    handleStringChange("paymentIndia", e.target.value)
                   }
-                  placeholder="Domain not included — bring your own domain, or ask me to help you get one."
+                  placeholder="50% advance via UPI to start, 50% on delivery."
                   className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label
-                  htmlFor="field-pricingLaunchNote"
+                  htmlFor="field-paymentInternational"
                   className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
                 >
-                  Launch Price Note
+                  International Payment Terms
                 </label>
                 <input
-                  id="field-pricingLaunchNote"
+                  id="field-paymentInternational"
                   type="text"
-                  value={formData.pricingLaunchNote}
+                  value={formData.paymentInternational}
                   onChange={(e) =>
-                    handleStringChange("pricingLaunchNote", e.target.value)
+                    handleStringChange("paymentInternational", e.target.value)
                   }
-                  placeholder="$99 is the launch price for early clients."
+                  placeholder="50% advance via PayPal to start, 50% on delivery. PayPal protects your payment."
+                  className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="field-pricingNote"
+                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
+                >
+                  Pricing Note
+                </label>
+                <input
+                  id="field-pricingNote"
+                  type="text"
+                  value={formData.pricingNote}
+                  onChange={(e) =>
+                    handleStringChange("pricingNote", e.target.value)
+                  }
+                  placeholder="All prices include 2 revisions. Domain not included — bring your own domain, or ask me to help you get one."
                   className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
                 />
               </div>

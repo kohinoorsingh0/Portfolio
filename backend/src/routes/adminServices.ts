@@ -8,6 +8,11 @@ import ServiceSettings, {
   DEFAULT_PROCESS_STEPS,
   DEFAULT_PRICING_INCLUDES,
   DEFAULT_FAQS,
+  DEFAULT_PRICING_TIERS,
+  DEFAULT_INTL_EXTRAS,
+  DEFAULT_PAYMENT_INDIA,
+  DEFAULT_PAYMENT_INTERNATIONAL,
+  DEFAULT_PRICING_NOTE,
 } from "../models/ServiceSettings";
 import ServiceDemo, { serviceDemoZodSchema } from "../models/ServiceDemo";
 import { requireAdmin } from "../middleware/auth";
@@ -52,6 +57,11 @@ const DEFAULT_SERVICE_SETTINGS = {
   processTitle: "How it works",
   processSteps: DEFAULT_PROCESS_STEPS,
   pricingTitle: "Pricing",
+  pricingTiers: DEFAULT_PRICING_TIERS,
+  intlExtras: DEFAULT_INTL_EXTRAS,
+  paymentIndia: DEFAULT_PAYMENT_INDIA,
+  paymentInternational: DEFAULT_PAYMENT_INTERNATIONAL,
+  pricingNote: DEFAULT_PRICING_NOTE,
   pricingTotal: "$99 total",
   pricingAdvance: "$50 advance via PayPal to start",
   pricingOnDelivery: "$49 when your website is live",
