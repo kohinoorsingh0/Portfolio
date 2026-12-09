@@ -612,7 +612,7 @@ export default function AdminServiceDemosPage() {
                       <button
                         type="button"
                         onClick={() => handleToggleVisibility(demo)}
-                        className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-full font-mono text-xs font-medium border transition-colors select-none cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full font-mono text-xs font-medium border transition-colors select-none cursor-pointer ${
                           demo.visible
                             ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50"
                             : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
@@ -633,14 +633,14 @@ export default function AdminServiceDemosPage() {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(demo)}
-                          className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold text-royal dark:text-[#7888FF] hover:bg-royal/10 dark:hover:bg-royal/20 transition-colors select-none cursor-pointer"
+                          className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold text-royal dark:text-[#7888FF] hover:bg-royal/10 dark:hover:bg-royal/20 transition-colors select-none cursor-pointer"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingDemo(demo)}
-                          className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors select-none cursor-pointer"
+                          className="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors select-none cursor-pointer"
                         >
                           Delete
                         </button>
@@ -669,7 +669,7 @@ export default function AdminServiceDemosPage() {
                   <button
                     type="button"
                     onClick={() => handleToggleVisibility(demo)}
-                    className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono text-[11px] font-medium border shrink-0 cursor-pointer ${
+                    className={`inline-flex items-center gap-1 min-h-[44px] px-3 py-2 rounded-full font-mono text-[11px] font-medium border shrink-0 cursor-pointer ${
                       demo.visible
                         ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800"
                         : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border-zinc-200"

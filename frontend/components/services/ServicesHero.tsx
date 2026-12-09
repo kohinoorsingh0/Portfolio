@@ -51,7 +51,7 @@ export default function ServicesHero({ settings }: ServicesHeroProps) {
         </div>
 
         {/* Single H1 Headline */}
-        <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[84px] xl:text-[96px] font-black tracking-[-0.05em] leading-[0.94] text-ink dark:text-cream mb-6 sm:mb-8 max-w-4xl">
+        <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[84px] xl:text-[96px] font-black tracking-[-0.05em] leading-[0.94] text-ink dark:text-cream mb-6 sm:mb-8 max-w-4xl break-words">
           {renderHighlightedTitle(settings.heroTitle, settings.heroHighlightWord)}
         </h1>
 
@@ -64,7 +64,7 @@ export default function ServicesHero({ settings }: ServicesHeroProps) {
 
         {/* Price Badge Pill */}
         {settings.priceBadge && (
-          <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-lime text-ink border border-ink/15 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-[4px_5px_0_#14121F] select-none">
+          <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-lime text-ink border border-ink/15 dark:border-lime/40 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider shadow-[4px_5px_0_#14121F] dark:shadow-[4px_5px_0_#050814] select-none">
             <span>{settings.priceBadge}</span>
           </div>
         )}

@@ -46,7 +46,7 @@ export default function ServicesFaq({ title, faqs }: ServicesFaqProps) {
                   aria-expanded={isOpen}
                   aria-controls={panelId}
                   onClick={() => toggleIndex(idx)}
-                  className="w-full min-h-[56px] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-2 focus-visible:outline-royal"
+                  className="w-full min-h-[56px] px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-royal dark:focus-visible:outline-lime"
                 >
                   <span className="font-bold text-base sm:text-lg text-ink dark:text-cream leading-snug">
                     {faq.question}

@@ -56,13 +56,13 @@ export default function DemosSection({ demos }: DemosSectionProps) {
                 </div>
 
                 {/* Title */}
-                <h3 className="text-2xl font-black tracking-tight text-ink dark:text-cream mb-3">
+                <h3 className="text-2xl font-black tracking-tight text-ink dark:text-cream mb-3 break-words">
                   {demo.title}
                 </h3>
 
                 {/* Description */}
                 {demo.description && (
-                  <p className="text-sm sm:text-base text-muted dark:text-[#A8A8B8] leading-relaxed mb-6">
+                  <p className="text-sm sm:text-base text-muted dark:text-[#A8A8B8] leading-relaxed mb-6 break-words">
                     {demo.description}
                   </p>
                 )}
