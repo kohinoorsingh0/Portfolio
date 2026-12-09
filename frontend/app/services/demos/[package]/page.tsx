@@ -1,11 +1,11 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { constructMetadata, siteUrl } from "@/lib/seo";
 import { PACKAGES } from "@/lib/demoCategories";
-import { getServiceDemos, getSubCategories } from "@/lib/api";
-import { optimizedImageUrl } from "@/lib/images";
+import { getServiceDemosByPackage, getSubCategories } from "@/lib/api";
+import DemoFilterGrid from "@/components/services/DemoFilterGrid";
 
 export const dynamic = "force-dynamic";
 
@@ -42,19 +42,11 @@ export default async function PackageDemosPage({ params }: PageProps) {
   }
 
   const [demos, subCategories] = await Promise.all([
-    getServiceDemos(),
+    getServiceDemosByPackage(pkg.slug),
     getSubCategories(),
   ]);
-  const demosWithImages = demos
-    .filter(
-      (d) =>
-        d &&
-        d.visible !== false &&
-        typeof d.imageUrl === "string" &&
-        d.imageUrl.trim().length > 0
-    )
-    .slice()
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  const visibleDemos = demos.filter((d) => d && d.visible !== false);
 
   return (
     <>
@@ -92,77 +84,19 @@ export default async function PackageDemosPage({ params }: PageProps) {
         </div>
       </section>
 
-      {/* Sub-Categories Grid */}
+      {/* Filtered Demos Grid */}
       <section className="w-full bg-[#0F1530] text-[#FAF8F4] py-16 sm:py-24 lg:py-28 border-0 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="sr-only">Business Categories</h2>
+          <h2 className="sr-only">{pkg.name} Demos</h2>
 
-          {/* Sub-categories are managed from Admin (/admin/services/sub-categories) with fallback defaults — new categories appear automatically across every tier page. Do NOT seed demos. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-            {subCategories.map((sub, idx) => {
-              const subOwnImage = sub.imageUrl?.trim() || "";
-              const matchedDemo = subOwnImage
-                ? null
-                : demosWithImages.find(
-                    (d) => d.package === pkg.slug && d.category === sub.slug
-                  ) || demosWithImages.find((d) => d.category === sub.slug);
-              const rawImg = subOwnImage || matchedDemo?.imageUrl?.trim() || "";
-              const imageSrc = rawImg ? optimizedImageUrl(rawImg) : "";
-
-              return (
-                <Link
-                  key={sub.slug}
-                  href={`/services/demos/${pkg.slug}/${sub.slug}`}
-                  className="group rounded-[24px] bg-[#FFFBF2] dark:bg-[#151C3B] text-ink dark:text-cream border border-black/10 dark:border-white/15 overflow-hidden flex flex-col justify-between shadow-[0_12px_30px_rgba(0,0,0,0.22)] hover:-translate-y-1.5 hover:shadow-[0_18px_38px_rgba(0,0,0,0.35)] hover:border-lime/70 transition-all duration-300 focus-visible:outline-2 focus-visible:outline-royal dark:focus-visible:outline-lime"
-                >
-                  <div className="w-full aspect-[16/10] overflow-hidden border-b border-black/10 dark:border-white/10 shrink-0">
-                    {imageSrc ? (
-                      <Image
-                        src={imageSrc}
-                        alt={`${sub.name} website demos preview`}
-                        width={800}
-                        height={500}
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                        unoptimized={!imageSrc.includes("res.cloudinary.com")}
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-[#0F1530] dark:bg-[#0B0F24] flex items-center justify-center px-6">
-                        <span className="text-3xl sm:text-4xl font-black tracking-[-0.04em] text-cream/90 text-center select-none">
-                          {sub.name}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-6 sm:p-8 flex flex-col flex-1 justify-between">
-                    <div>
-                      <span className="inline-block font-mono text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-lime text-ink border border-ink/15 mb-5">
-                        {String(idx + 1).padStart(2, "0")} / {pkg.name}
-                      </span>
-
-                      <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-ink dark:text-cream mb-3">
-                        {sub.name}
-                      </h3>
-
-                      <p className="text-sm sm:text-base text-muted dark:text-[#A8A8B8] leading-relaxed mb-6">
-                        {sub.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 mt-auto border-t border-black/10 dark:border-white/10 min-h-[44px] flex items-center">
-                      <span className="inline-flex items-center gap-2 font-bold text-sm sm:text-base text-royal dark:text-lime group-hover:gap-3 transition-all duration-200">
-                        <span>Browse demos</span>
-                        <span aria-hidden="true">→</span>
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          <Suspense fallback={null}>
+            <DemoFilterGrid
+              packageSlug={pkg.slug}
+              packageName={pkg.name}
+              demos={visibleDemos}
+              subCategories={subCategories}
+            />
+          </Suspense>
         </div>
       </section>
     </>
