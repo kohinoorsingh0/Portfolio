@@ -19,6 +19,7 @@ import ServiceDemo, {
   serviceDemoZodSchema,
 } from "../models/ServiceDemo";
 import ServiceSubCategory, {
+  ensureDefaultSubCategories,
   serviceSubCategoryZodSchema,
   serviceSubCategoryUpdateZodSchema,
 } from "../models/ServiceSubCategory";
@@ -362,6 +363,7 @@ router.delete("/services/demos/:id", async (req: Request, res: Response) => {
 router.get("/services/sub-categories", async (_req: Request, res: Response) => {
   try {
     await ensureDbConnected();
+    await ensureDefaultSubCategories();
     const [subCategories, counts] = await Promise.all([
       ServiceSubCategory.find().sort({ order: 1, createdAt: 1 }).select("-__v").lean(),
       ServiceDemo.aggregate<{ _id: string; count: number }>([

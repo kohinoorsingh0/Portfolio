@@ -6,7 +6,9 @@ import Skill from "../models/Skill";
 import Project from "../models/Project";
 import Journey from "../models/Journey";
 import ServiceSettings from "../models/ServiceSettings";
-import ServiceSubCategory from "../models/ServiceSubCategory";
+import ServiceSubCategory, {
+  ensureDefaultSubCategories,
+} from "../models/ServiceSubCategory";
 import ServiceDemo, {
   DEMO_PACKAGES,
   DEMO_CATEGORIES,
@@ -455,6 +457,7 @@ router.get("/services", async (_req: Request, res: Response) => {
 router.get("/services/sub-categories", async (_req: Request, res: Response) => {
   try {
     await connectWithTimeout();
+    await ensureDefaultSubCategories();
     const subCategories = await ServiceSubCategory.find()
       .sort({ order: 1, createdAt: 1 })
       .select("-__v")

@@ -5,7 +5,9 @@ import Skill from "../src/models/Skill";
 import Project from "../src/models/Project";
 import Journey from "../src/models/Journey";
 import ServiceSettings from "../src/models/ServiceSettings";
-import ServiceSubCategory from "../src/models/ServiceSubCategory";
+import ServiceSubCategory, {
+  DEFAULT_SUB_CATEGORIES,
+} from "../src/models/ServiceSubCategory";
 
 const SITE_DATA = {
   name: "Kohinoor Singh",
@@ -266,51 +268,6 @@ const SERVICES_DATA = {
   contactUrl: "/contact",
 };
 
-const SUB_CATEGORIES_DATA = [
-  {
-    slug: "salon",
-    name: "Salon",
-    description: "Salons & beauty studios",
-    imageUrl: "",
-    order: 1,
-  },
-  {
-    slug: "cafe",
-    name: "Cafe",
-    description: "Cafes, bakeries & restaurants",
-    imageUrl: "",
-    order: 2,
-  },
-  {
-    slug: "clinic",
-    name: "Clinic",
-    description: "Dental & medical clinics",
-    imageUrl: "",
-    order: 3,
-  },
-  {
-    slug: "gym",
-    name: "Gym",
-    description: "Gyms & fitness studios",
-    imageUrl: "",
-    order: 4,
-  },
-  {
-    slug: "coaching",
-    name: "Coaching",
-    description: "Coaching & IELTS institutes",
-    imageUrl: "",
-    order: 5,
-  },
-  {
-    slug: "furniture",
-    name: "Furniture",
-    description: "Furniture stores",
-    imageUrl: "",
-    order: 6,
-  },
-];
-
 export async function seedDatabase() {
   const isProduction = process.env.NODE_ENV === "production";
   if (isProduction && process.env.ALLOW_PROD_SEED !== "true") {
@@ -387,8 +344,9 @@ export async function seedDatabase() {
     console.log("\n📦 Checking ServiceSubCategories...");
     const existingSubCategoryCount = await ServiceSubCategory.countDocuments();
     if (existingSubCategoryCount === 0) {
-      const createdSubCategories =
-        await ServiceSubCategory.insertMany(SUB_CATEGORIES_DATA);
+      const createdSubCategories = await ServiceSubCategory.insertMany(
+        DEFAULT_SUB_CATEGORIES.map((item) => ({ ...item }))
+      );
       console.log(
         `✓ ${createdSubCategories.length} ServiceSubCategories seeded`
       );

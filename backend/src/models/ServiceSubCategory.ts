@@ -63,11 +63,78 @@ const serviceSubCategorySchema = new Schema<IServiceSubCategoryDocument>(
   }
 );
 
+export const DEFAULT_SUB_CATEGORIES: IServiceSubCategory[] = [
+  {
+    slug: "salon",
+    name: "Salon",
+    description: "Salons & beauty studios",
+    imageUrl: "",
+    order: 1,
+  },
+  {
+    slug: "cafe",
+    name: "Cafe",
+    description: "Cafes, bakeries & restaurants",
+    imageUrl: "",
+    order: 2,
+  },
+  {
+    slug: "clinic",
+    name: "Clinic",
+    description: "Dental & medical clinics",
+    imageUrl: "",
+    order: 3,
+  },
+  {
+    slug: "gym",
+    name: "Gym",
+    description: "Gyms & fitness studios",
+    imageUrl: "",
+    order: 4,
+  },
+  {
+    slug: "coaching",
+    name: "Coaching",
+    description: "Coaching & IELTS institutes",
+    imageUrl: "",
+    order: 5,
+  },
+  {
+    slug: "furniture",
+    name: "Furniture",
+    description: "Furniture stores",
+    imageUrl: "",
+    order: 6,
+  },
+];
+
 export const ServiceSubCategory: Model<IServiceSubCategoryDocument> =
   mongoose.models.ServiceSubCategory ||
   mongoose.model<IServiceSubCategoryDocument>(
     "ServiceSubCategory",
     serviceSubCategorySchema
   );
+
+/**
+ * Inserts DEFAULT_SUB_CATEGORIES via idempotent upserts ($setOnInsert) only when the collection is empty.
+ * Never deletes or overwrites existing rows.
+ */
+export async function ensureDefaultSubCategories(): Promise<void> {
+  const existingCount = await ServiceSubCategory.countDocuments();
+  if (existingCount > 0) {
+    return;
+  }
+
+  await ServiceSubCategory.bulkWrite(
+    DEFAULT_SUB_CATEGORIES.map((item) => ({
+      updateOne: {
+        filter: { slug: item.slug },
+        update: { $setOnInsert: item },
+        upsert: true,
+      },
+    })),
+    { ordered: false }
+  );
+}
 
 export default ServiceSubCategory;
