@@ -669,6 +669,16 @@ export default function AdminServicesSettingsPage() {
       }
     });
 
+    if (!formData.paymentIndia.trim()) {
+      validationIssues.push("Payment line (India) is required.");
+    }
+    if (!formData.paymentInternational.trim()) {
+      validationIssues.push("Payment line (International) is required.");
+    }
+    if (!formData.pricingNote.trim()) {
+      validationIssues.push("Pricing note is required.");
+    }
+
     const cleanedFaqs = formData.faqs.map((f) => ({
       question: f.question.trim(),
       answer: f.answer.trim(),
@@ -1392,11 +1402,12 @@ export default function AdminServicesSettingsPage() {
                   htmlFor="field-paymentIndia"
                   className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
                 >
-                  India Payment Terms
+                  India Payment Terms <span className="text-coral">*</span>
                 </label>
                 <input
                   id="field-paymentIndia"
                   type="text"
+                  required
                   value={formData.paymentIndia}
                   onChange={(e) =>
                     handleStringChange("paymentIndia", e.target.value)
@@ -1411,11 +1422,12 @@ export default function AdminServicesSettingsPage() {
                   htmlFor="field-paymentInternational"
                   className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
                 >
-                  International Payment Terms
+                  International Payment Terms <span className="text-coral">*</span>
                 </label>
                 <input
                   id="field-paymentInternational"
                   type="text"
+                  required
                   value={formData.paymentInternational}
                   onChange={(e) =>
                     handleStringChange("paymentInternational", e.target.value)
@@ -1430,11 +1442,12 @@ export default function AdminServicesSettingsPage() {
                   htmlFor="field-pricingNote"
                   className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
                 >
-                  Pricing Note
+                  Pricing Note <span className="text-coral">*</span>
                 </label>
                 <input
                   id="field-pricingNote"
                   type="text"
+                  required
                   value={formData.pricingNote}
                   onChange={(e) =>
                     handleStringChange("pricingNote", e.target.value)

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ServiceFaqData } from "@/lib/api";
+import { ServiceFaqData, FALLBACK_SERVICES } from "@/lib/api";
 import { getRegion, Region } from "@/lib/region";
 
 interface ServicesFaqProps {
@@ -95,8 +95,9 @@ export default function ServicesFaq({
                     <p className="pt-4">
                       {faq.question === "How do I pay?"
                         ? region === "in"
-                          ? paymentIndia || faq.answer
-                          : paymentInternational || faq.answer
+                          ? paymentIndia || FALLBACK_SERVICES.paymentIndia
+                          : paymentInternational ||
+                            FALLBACK_SERVICES.paymentInternational
                         : faq.answer}
                     </p>
                   </div>
