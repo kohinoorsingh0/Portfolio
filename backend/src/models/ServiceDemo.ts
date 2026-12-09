@@ -7,6 +7,7 @@ export const DEMO_PACKAGES = [
   "full-stack",
 ] as const;
 
+// Fallback list for the frontend when the sub-categories API is unreachable.
 export const DEMO_CATEGORIES = [
   "salon",
   "cafe",
@@ -34,12 +35,15 @@ export const serviceDemoZodSchema = z.object({
         "Package must be single-page, multi-page, or full-stack",
     }),
   }),
-  category: z.enum(DEMO_CATEGORIES, {
-    errorMap: () => ({
-      message:
-        "Category must be salon, cafe, clinic, gym, coaching, or furniture",
-    }),
-  }),
+  category: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, "Category is required")
+    .regex(
+      /^[a-z0-9-]+$/,
+      "Category must only contain lowercase letters, numbers, and hyphens"
+    ),
   description: z.string().trim().default(""),
   liveUrl: z
     .string()
@@ -55,9 +59,11 @@ export const serviceDemoZodSchema = z.object({
     .refine((val) => val === "" || isValidHttpUrl(val), {
       message: "Image URL must be a valid http:// or https:// URL",
     }),
+  // showInGallery = appears in the "Our work" gallery on /services. featured = sorts first + badge. visible = hidden everywhere. Three separate switches.
   order: z.number().int("Order must be an integer").default(0),
   featured: z.boolean().default(false),
   visible: z.boolean().default(true),
+  showInGallery: z.boolean().default(true),
 });
 
 export type IServiceDemo = z.infer<typeof serviceDemoZodSchema>;
@@ -85,8 +91,8 @@ const serviceDemoSchema = new Schema<IServiceDemoDocument>(
     category: {
       type: String,
       required: true,
-      enum: DEMO_CATEGORIES,
       trim: true,
+      lowercase: true,
     },
     description: {
       type: String,
@@ -112,6 +118,10 @@ const serviceDemoSchema = new Schema<IServiceDemoDocument>(
       default: false,
     },
     visible: {
+      type: Boolean,
+      default: true,
+    },
+    showInGallery: {
       type: Boolean,
       default: true,
     },

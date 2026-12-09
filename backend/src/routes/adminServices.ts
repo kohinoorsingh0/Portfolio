@@ -15,6 +15,10 @@ import ServiceSettings, {
   DEFAULT_PRICING_NOTE,
 } from "../models/ServiceSettings";
 import ServiceDemo, { serviceDemoZodSchema } from "../models/ServiceDemo";
+import ServiceSubCategory, {
+  serviceSubCategoryZodSchema,
+  serviceSubCategoryUpdateZodSchema,
+} from "../models/ServiceSubCategory";
 import { requireAdmin } from "../middleware/auth";
 
 const router = Router();
@@ -165,6 +169,14 @@ router.post("/services/demos", async (req: Request, res: Response) => {
 
     const data = parseResult.data;
 
+    // Validate category exists in ServiceSubCategory collection
+    const categoryExists = await ServiceSubCategory.exists({
+      slug: data.category,
+    });
+    if (!categoryExists) {
+      return res.status(400).json({ error: "Invalid category" });
+    }
+
     // Check for duplicate liveUrl (case-insensitive exact match)
     const existing = await ServiceDemo.findOne({
       liveUrl: { $regex: new RegExp(`^${escapeRegex(data.liveUrl)}$`, "i") },
@@ -183,12 +195,15 @@ router.post("/services/demos", async (req: Request, res: Response) => {
       demo: {
         _id: newDemo._id,
         title: newDemo.title,
+        package: newDemo.package,
         category: newDemo.category,
         description: newDemo.description,
         liveUrl: newDemo.liveUrl,
+        imageUrl: newDemo.imageUrl,
         order: newDemo.order,
         featured: newDemo.featured,
         visible: newDemo.visible,
+        showInGallery: newDemo.showInGallery,
         createdAt: newDemo.createdAt,
         updatedAt: newDemo.updatedAt,
       },
@@ -258,6 +273,14 @@ router.put("/services/demos/:id", async (req: Request, res: Response) => {
 
     const data = parseResult.data;
 
+    // Validate category exists in ServiceSubCategory collection
+    const categoryExists = await ServiceSubCategory.exists({
+      slug: data.category,
+    });
+    if (!categoryExists) {
+      return res.status(400).json({ error: "Invalid category" });
+    }
+
     // Check liveUrl uniqueness excluding self (case-insensitive exact match)
     const conflict = await ServiceDemo.findOne({
       _id: { $ne: id },
@@ -326,5 +349,199 @@ router.delete("/services/demos/:id", async (req: Request, res: Response) => {
     return res.status(500).json({ error: "Failed to delete service demo" });
   }
 });
+
+/**
+ * GET /api/admin/services/sub-categories
+ * Lists all sub-categories ordered by order ascending, including demo counts
+ */
+router.get("/services/sub-categories", async (_req: Request, res: Response) => {
+  try {
+    await ensureDbConnected();
+    const [subCategories, counts] = await Promise.all([
+      ServiceSubCategory.find().sort({ order: 1, createdAt: 1 }).select("-__v").lean(),
+      ServiceDemo.aggregate<{ _id: string; count: number }>([
+        { $group: { _id: "$category", count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    const countMap = new Map<string, number>();
+    counts.forEach((entry) => {
+      if (entry._id) countMap.set(entry._id, entry.count);
+    });
+
+    const result = (subCategories || []).map((sub) => ({
+      ...sub,
+      demoCount: countMap.get(sub.slug) ?? 0,
+    }));
+
+    return res.status(200).json(result);
+  } catch (error: unknown) {
+    console.error(
+      "GET /api/admin/services/sub-categories error:",
+      (error as Error).message
+    );
+    return res.status(500).json({ error: "Failed to fetch sub-categories" });
+  }
+});
+
+/**
+ * POST /api/admin/services/sub-categories
+ * Creates a new service sub-category
+ */
+router.post("/services/sub-categories", async (req: Request, res: Response) => {
+  try {
+    const parseResult = serviceSubCategoryZodSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return res.status(400).json({
+        error: "Validation failed",
+        details: parseResult.error.errors.map((e) => e.message),
+      });
+    }
+
+    await ensureDbConnected();
+    const data = parseResult.data;
+
+    const existing = await ServiceSubCategory.findOne({ slug: data.slug }).lean();
+    if (existing) {
+      return res.status(409).json({
+        error: `Sub-category with slug "${data.slug}" already exists`,
+      });
+    }
+
+    const created = await ServiceSubCategory.create(data);
+
+    return res.status(201).json({
+      ok: true,
+      subCategory: {
+        _id: created._id,
+        slug: created.slug,
+        name: created.name,
+        description: created.description,
+        imageUrl: created.imageUrl,
+        order: created.order,
+        demoCount: 0,
+        createdAt: created.createdAt,
+        updatedAt: created.updatedAt,
+      },
+    });
+  } catch (error: unknown) {
+    if ((error as { code?: number }).code === 11000) {
+      return res.status(409).json({
+        error: "A sub-category with this slug already exists",
+      });
+    }
+    console.error(
+      "POST /api/admin/services/sub-categories error:",
+      (error as Error).message
+    );
+    return res.status(500).json({ error: "Failed to create sub-category" });
+  }
+});
+
+/**
+ * PUT /api/admin/services/sub-categories/:slug
+ * Updates name, description, imageUrl, and order (slug is immutable)
+ */
+router.put(
+  "/services/sub-categories/:slug",
+  async (req: Request, res: Response) => {
+    try {
+      const rawSlug = req.params.slug;
+      const slug = (Array.isArray(rawSlug) ? rawSlug[0] : rawSlug || "")
+        .trim()
+        .toLowerCase();
+      if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
+        return res.status(400).json({ error: "Invalid sub-category slug" });
+      }
+
+      const parseResult = serviceSubCategoryUpdateZodSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({
+          error: "Validation failed",
+          details: parseResult.error.errors.map((e) => e.message),
+        });
+      }
+
+      await ensureDbConnected();
+      const data = parseResult.data;
+
+      const updated = await ServiceSubCategory.findOneAndUpdate(
+        { slug },
+        { $set: data },
+        { new: true, runValidators: true }
+      )
+        .select("-__v")
+        .lean();
+
+      if (!updated) {
+        return res.status(404).json({ error: "Sub-category not found" });
+      }
+
+      const demoCount = await ServiceDemo.countDocuments({ category: slug });
+
+      return res.status(200).json({
+        ok: true,
+        subCategory: {
+          ...updated,
+          demoCount,
+        },
+      });
+    } catch (error: unknown) {
+      console.error(
+        "PUT /api/admin/services/sub-categories/:slug error:",
+        (error as Error).message
+      );
+      return res.status(500).json({ error: "Failed to update sub-category" });
+    }
+  }
+);
+
+/**
+ * DELETE /api/admin/services/sub-categories/:slug
+ * Deletes a sub-category only if zero demos reference it
+ */
+router.delete(
+  "/services/sub-categories/:slug",
+  async (req: Request, res: Response) => {
+    try {
+      const rawSlug = req.params.slug;
+      const slug = (Array.isArray(rawSlug) ? rawSlug[0] : rawSlug || "")
+        .trim()
+        .toLowerCase();
+      if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
+        return res.status(400).json({ error: "Invalid sub-category slug" });
+      }
+
+      await ensureDbConnected();
+
+      const existing = await ServiceSubCategory.findOne({ slug }).lean();
+      if (!existing) {
+        return res.status(404).json({ error: "Sub-category not found" });
+      }
+
+      const demoCount = await ServiceDemo.countDocuments({ category: slug });
+      if (demoCount > 0) {
+        return res.status(400).json({
+          error: `Cannot delete: ${demoCount} ${
+            demoCount === 1 ? "demo uses" : "demos use"
+          } this category`,
+        });
+      }
+
+      await ServiceSubCategory.deleteOne({ slug });
+
+      return res.status(200).json({
+        ok: true,
+        message: `Sub-category "${existing.name}" deleted successfully`,
+      });
+    } catch (error: unknown) {
+      console.error(
+        "DELETE /api/admin/services/sub-categories/:slug error:",
+        (error as Error).message
+      );
+      return res.status(500).json({ error: "Failed to delete sub-category" });
+    }
+  }
+);
 
 export default router;

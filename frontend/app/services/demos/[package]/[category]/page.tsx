@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { constructMetadata, siteUrl } from "@/lib/seo";
-import { PACKAGES, SUB_CATEGORIES } from "@/lib/demoCategories";
-import { getServiceDemosByPackage } from "@/lib/api";
+import { PACKAGES } from "@/lib/demoCategories";
+import { getServiceDemosByPackage, getSubCategories } from "@/lib/api";
 import DemoCard from "@/components/services/DemoCard";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +17,8 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { package: pkgSlug, category: catSlug } = await params;
   const pkg = PACKAGES.find((p) => p.slug === pkgSlug);
-  const sub = SUB_CATEGORIES.find((c) => c.slug === catSlug);
+  const subCategories = await getSubCategories();
+  const sub = subCategories.find((c) => c.slug === catSlug);
 
   if (!pkg || !sub) {
     return {
@@ -36,7 +37,8 @@ export async function generateMetadata({
 export default async function CategoryDemosPage({ params }: PageProps) {
   const { package: pkgSlug, category: catSlug } = await params;
   const pkg = PACKAGES.find((p) => p.slug === pkgSlug);
-  const sub = SUB_CATEGORIES.find((c) => c.slug === catSlug);
+  const subCategories = await getSubCategories();
+  const sub = subCategories.find((c) => c.slug === catSlug);
 
   if (!pkg || !sub) {
     notFound();
@@ -103,6 +105,7 @@ export default async function CategoryDemosPage({ params }: PageProps) {
                   key={demo._id || `${demo.liveUrl}-${idx}`}
                   title={demo.title}
                   category={demo.category}
+                  categoryLabel={sub.name}
                   description={demo.description}
                   liveUrl={demo.liveUrl}
                   featured={demo.featured}

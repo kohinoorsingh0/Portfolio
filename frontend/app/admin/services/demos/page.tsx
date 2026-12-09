@@ -4,8 +4,13 @@ import { useState, useEffect, useMemo, FormEvent, ChangeEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import AdminShell from "@/components/admin/AdminShell";
-import { triggerRevalidation } from "@/lib/api";
-import { PACKAGES, SUB_CATEGORIES } from "@/lib/demoCategories";
+import {
+  triggerRevalidation,
+  getSubCategories,
+  FALLBACK_SUB_CATEGORIES,
+  ServiceSubCategoryData,
+} from "@/lib/api";
+import { PACKAGES } from "@/lib/demoCategories";
 
 export interface ServiceDemoItem {
   _id: string;
@@ -18,6 +23,7 @@ export interface ServiceDemoItem {
   order: number;
   featured: boolean;
   visible: boolean;
+  showInGallery?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -32,6 +38,7 @@ interface DemoFormState {
   order: number;
   featured: boolean;
   visible: boolean;
+  showInGallery: boolean;
 }
 
 const DEFAULT_FORM: DemoFormState = {
@@ -44,10 +51,14 @@ const DEFAULT_FORM: DemoFormState = {
   order: 1,
   featured: false,
   visible: true,
+  showInGallery: true,
 };
 
 export default function AdminServiceDemosPage() {
   const [demos, setDemos] = useState<ServiceDemoItem[]>([]);
+  const [subCategories, setSubCategories] = useState<ServiceSubCategoryData[]>(
+    FALLBACK_SUB_CATEGORIES
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +114,7 @@ export default function AdminServiceDemosPage() {
 
   useEffect(() => {
     fetchDemos();
+    getSubCategories().then(setSubCategories);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiUrl]);
 
@@ -119,6 +131,7 @@ export default function AdminServiceDemosPage() {
       order: maxOrder + 1,
       featured: false,
       visible: true,
+      showInGallery: true,
     });
     setModalError(null);
     setModalErrorDetails([]);
@@ -138,6 +151,7 @@ export default function AdminServiceDemosPage() {
       order: demo.order,
       featured: Boolean(demo.featured),
       visible: demo.visible !== false,
+      showInGallery: demo.showInGallery !== false,
     });
     setModalError(null);
     setModalErrorDetails([]);
@@ -227,6 +241,7 @@ export default function AdminServiceDemosPage() {
             order: demo.order,
             featured: Boolean(demo.featured),
             visible: updatedVisible,
+            showInGallery: demo.showInGallery !== false,
           }),
         }
       );
@@ -258,6 +273,70 @@ export default function AdminServiceDemosPage() {
         )
       );
       setError("Network error updating visibility.");
+    }
+  };
+
+  const handleToggleGallery = async (demo: ServiceDemoItem) => {
+    const currentlyInGallery = demo.showInGallery !== false;
+    const updatedInGallery = !currentlyInGallery;
+
+    setDemos((prev) =>
+      prev.map((d) =>
+        d._id === demo._id ? { ...d, showInGallery: updatedInGallery } : d
+      )
+    );
+
+    try {
+      const res = await fetch(
+        `${apiUrl.replace(/\/$/, "")}/admin/services/demos/${demo._id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            title: demo.title,
+            package: demo.package || "single-page",
+            category: demo.category,
+            description: demo.description || "",
+            liveUrl: demo.liveUrl,
+            imageUrl: demo.imageUrl || "",
+            order: demo.order,
+            featured: Boolean(demo.featured),
+            visible: demo.visible !== false,
+            showInGallery: updatedInGallery,
+          }),
+        }
+      );
+
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+
+      if (!res.ok) {
+        setDemos((prev) =>
+          prev.map((d) =>
+            d._id === demo._id ? { ...d, showInGallery: currentlyInGallery } : d
+          )
+        );
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Failed to update gallery visibility.");
+      } else {
+        triggerRevalidation();
+        setSuccess(
+          `"${demo.title}" is now ${
+            updatedInGallery ? "shown in gallery" : "removed from gallery"
+          }.`
+        );
+        setTimeout(() => setSuccess(null), 3000);
+      }
+    } catch {
+      setDemos((prev) =>
+        prev.map((d) =>
+          d._id === demo._id ? { ...d, showInGallery: currentlyInGallery } : d
+        )
+      );
+      setError("Network error updating gallery visibility.");
     }
   };
 
@@ -331,6 +410,7 @@ export default function AdminServiceDemosPage() {
         : 0,
       featured: Boolean(formData.featured),
       visible: Boolean(formData.visible),
+      showInGallery: Boolean(formData.showInGallery),
     };
 
     try {
@@ -359,6 +439,7 @@ export default function AdminServiceDemosPage() {
           ...data.demo,
           package: data.demo?.package || payload.package,
           imageUrl: data.demo?.imageUrl ?? payload.imageUrl,
+          showInGallery: data.demo?.showInGallery ?? payload.showInGallery,
         };
         if (editingDemo) {
           setDemos((prev) =>
@@ -448,9 +529,15 @@ export default function AdminServiceDemosPage() {
   const stats = useMemo(() => {
     const total = demos.length;
     const featured = demos.filter((d) => d.featured).length;
+    const galleryCount = demos.filter(
+      (d) =>
+        d.visible !== false &&
+        d.showInGallery !== false &&
+        Boolean(d.imageUrl && d.imageUrl.trim())
+    ).length;
     const visibleCount = demos.filter((d) => d.visible).length;
     const hiddenCount = total - visibleCount;
-    return { total, featured, visibleCount, hiddenCount };
+    return { total, featured, galleryCount, visibleCount, hiddenCount };
   }, [demos]);
 
   return (
@@ -465,6 +552,15 @@ export default function AdminServiceDemosPage() {
             >
               <span>←</span>
               <span>Services Settings</span>
+            </Link>
+            <span className="text-muted/40" aria-hidden="true">
+              /
+            </span>
+            <Link
+              href="/admin/services/sub-categories"
+              className="inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-wider text-muted dark:text-[#A8A8B8] hover:text-royal dark:hover:text-lime transition-colors"
+            >
+              <span>Sub-Categories</span>
             </Link>
             <span className="text-muted/40" aria-hidden="true">
               /
@@ -505,7 +601,7 @@ export default function AdminServiceDemosPage() {
       </div>
 
       {/* Stats Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
         <div className="p-3.5 rounded-2xl bg-white dark:bg-[#121730] border border-black/10 dark:border-white/10">
           <span className="block font-mono text-[10px] uppercase font-bold tracking-wider text-muted dark:text-[#A8A8B8]">
             Total Demos
@@ -520,6 +616,14 @@ export default function AdminServiceDemosPage() {
           </span>
           <span className="text-2xl font-black text-ink dark:text-cream mt-0.5 block">
             {stats.featured}
+          </span>
+        </div>
+        <div className="p-3.5 rounded-2xl bg-white dark:bg-[#121730] border border-black/10 dark:border-white/10">
+          <span className="block font-mono text-[10px] uppercase font-bold tracking-wider text-coral">
+            In Gallery
+          </span>
+          <span className="text-2xl font-black text-ink dark:text-cream mt-0.5 block">
+            {stats.galleryCount}
           </span>
         </div>
         <div className="p-3.5 rounded-2xl bg-white dark:bg-[#121730] border border-black/10 dark:border-white/10">
@@ -635,6 +739,9 @@ export default function AdminServiceDemosPage() {
                     Featured
                   </th>
                   <th className="py-3.5 px-5 font-semibold text-center">
+                    Gallery
+                  </th>
+                  <th className="py-3.5 px-5 font-semibold text-center">
                     Visible
                   </th>
                   <th className="py-3.5 px-5 font-semibold text-right">
@@ -687,7 +794,7 @@ export default function AdminServiceDemosPage() {
                             "Single Page"}
                         </span>
                         <span className="inline-block font-mono text-[11px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-royal dark:bg-royal/20 dark:text-[#7888FF] border border-indigo-200 dark:border-royal/30">
-                          {SUB_CATEGORIES.find((c) => c.slug === demo.category)
+                          {subCategories.find((c) => c.slug === demo.category)
                             ?.name || demo.category}
                         </span>
                       </div>
@@ -706,6 +813,23 @@ export default function AdminServiceDemosPage() {
                     </td>
 
                     <td className="py-4 px-5 text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleGallery(demo)}
+                        className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full font-mono text-xs font-medium border transition-colors select-none cursor-pointer ${
+                          demo.showInGallery !== false
+                            ? "bg-lime/25 dark:bg-lime/15 text-ink dark:text-lime border-lime/60"
+                            : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
+                        }`}
+                        title="Click to toggle gallery visibility"
+                      >
+                        {demo.showInGallery !== false
+                          ? "In gallery"
+                          : "Not in gallery"}
+                      </button>
+                    </td>
+
+                    <td className="py-4 px-5 text-center">
                       {demo.featured ? (
                         <span className="inline-block font-mono text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-lime/30 text-ink dark:bg-lime/20 dark:text-lime border border-lime/50">
                           Featured
@@ -715,6 +839,23 @@ export default function AdminServiceDemosPage() {
                           —
                         </span>
                       )}
+                    </td>
+
+                    <td className="py-4 px-5 text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleGallery(demo)}
+                        className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full font-mono text-xs font-medium border transition-colors select-none cursor-pointer ${
+                          demo.showInGallery !== false
+                            ? "bg-lime/25 dark:bg-lime/15 text-ink dark:text-lime border-lime/60"
+                            : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
+                        }`}
+                        title="Click to toggle gallery visibility"
+                      >
+                        {demo.showInGallery !== false
+                          ? "In gallery"
+                          : "Not in gallery"}
+                      </button>
                     </td>
 
                     <td className="py-4 px-5 text-center">
@@ -814,7 +955,7 @@ export default function AdminServiceDemosPage() {
                       "Single Page"}
                   </span>
                   <span className="font-mono text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-royal dark:bg-royal/20 dark:text-[#7888FF] border border-indigo-200 dark:border-royal/30">
-                    {SUB_CATEGORIES.find((c) => c.slug === demo.category)
+                    {subCategories.find((c) => c.slug === demo.category)
                       ?.name || demo.category}
                   </span>
                   {demo.featured && (
@@ -838,6 +979,22 @@ export default function AdminServiceDemosPage() {
                     {demo.description}
                   </p>
                 )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleGallery(demo)}
+                    className={`inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-full font-mono text-[11px] font-medium border cursor-pointer ${
+                      demo.showInGallery !== false
+                        ? "bg-lime/25 dark:bg-lime/15 text-ink dark:text-lime border-lime/60"
+                        : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border-zinc-200 dark:border-zinc-700"
+                    }`}
+                  >
+                    {demo.showInGallery !== false
+                      ? "In gallery"
+                      : "Not in gallery"}
+                  </button>
+                </div>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-black/5 dark:border-white/5">
                   <button
@@ -996,7 +1153,7 @@ export default function AdminServiceDemosPage() {
                   className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
                 >
                   <option value="">Select category…</option>
-                  {SUB_CATEGORIES.map((sub) => (
+                  {subCategories.map((sub) => (
                     <option key={sub.slug} value={sub.slug}>
                       {sub.name}
                     </option>
@@ -1101,6 +1258,28 @@ export default function AdminServiceDemosPage() {
                     className="w-full px-4 py-3 text-base rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
                   />
                 </div>
+              </div>
+
+              {/* Show in gallery checkbox (placed directly under Screenshot field) */}
+              <div className="flex items-center gap-3 min-h-[48px] p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/15 dark:border-white/15">
+                <input
+                  id="field-demo-showInGallery"
+                  type="checkbox"
+                  checked={formData.showInGallery}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      showInGallery: e.target.checked,
+                    }))
+                  }
+                  className="w-5 h-5 rounded border-black/20 text-royal focus:ring-royal cursor-pointer shrink-0"
+                />
+                <label
+                  htmlFor="field-demo-showInGallery"
+                  className="text-sm font-semibold text-ink dark:text-cream cursor-pointer select-none"
+                >
+                  Show in gallery (top of Services page)
+                </label>
               </div>
 
               {/* Description */}

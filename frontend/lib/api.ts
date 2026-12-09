@@ -5,6 +5,8 @@
  * - Robust error handling with verified fallbacks so SSR/build never crashes
  */
 
+import { SUB_CATEGORIES } from "./demoCategories";
+
 export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
 ).replace(/\/$/, "");
@@ -135,7 +137,26 @@ export interface ServiceDemoData {
   order: number;
   featured: boolean;
   visible?: boolean;
+  showInGallery?: boolean;
 }
+
+export interface ServiceSubCategoryData {
+  _id?: string;
+  slug: string;
+  name: string;
+  description: string;
+  imageUrl?: string;
+  order: number;
+}
+
+export const FALLBACK_SUB_CATEGORIES: ServiceSubCategoryData[] =
+  SUB_CATEGORIES.map((sub, idx) => ({
+    slug: sub.slug,
+    name: sub.name,
+    description: sub.description,
+    imageUrl: "",
+    order: idx + 1,
+  }));
 
 // Verified real content fallbacks if DB is empty or backend is unreachable during static builds
 export const FALLBACK_SITE: SiteSettingsData = {
@@ -481,6 +502,17 @@ export async function getServicesSettings(): Promise<ServiceSettingsData> {
 export async function getServiceDemos(): Promise<ServiceDemoData[]> {
   const demos = await fetchPublic<ServiceDemoData[]>("services/demos", []);
   return Array.isArray(demos) ? demos : [];
+}
+
+export async function getSubCategories(): Promise<ServiceSubCategoryData[]> {
+  const subs = await fetchPublic<ServiceSubCategoryData[]>(
+    "services/sub-categories",
+    FALLBACK_SUB_CATEGORIES
+  );
+  if (!Array.isArray(subs) || subs.length === 0) {
+    return FALLBACK_SUB_CATEGORIES;
+  }
+  return subs.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 export async function getServiceDemosByPackage(

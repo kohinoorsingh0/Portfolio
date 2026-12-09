@@ -10,6 +10,7 @@ interface DashboardCounts {
   journey: number | string;
   messages: number | string;
   demos: number | string;
+  subCategories: number | string;
 }
 
 export default function AdminDashboardPage() {
@@ -19,6 +20,7 @@ export default function AdminDashboardPage() {
     journey: "—",
     messages: "—",
     demos: "—",
+    subCategories: "—",
   });
   const [loading, setLoading] = useState(true);
 
@@ -30,13 +32,15 @@ export default function AdminDashboardPage() {
         process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
       try {
-        const [projRes, skillRes, journeyRes, msgRes, demosRes] = await Promise.all([
-          fetch(`${apiUrl.replace(/\/$/, "")}/projects`).catch(() => null),
-          fetch(`${apiUrl.replace(/\/$/, "")}/skills`).catch(() => null),
-          fetch(`${apiUrl.replace(/\/$/, "")}/journey`).catch(() => null),
-          fetch(`${apiUrl.replace(/\/$/, "")}/admin/messages`, { credentials: "include" }).catch(() => null),
-          fetch(`${apiUrl.replace(/\/$/, "")}/services/demos`).catch(() => null),
-        ]);
+        const [projRes, skillRes, journeyRes, msgRes, demosRes, subCatsRes] =
+          await Promise.all([
+            fetch(`${apiUrl.replace(/\/$/, "")}/projects`).catch(() => null),
+            fetch(`${apiUrl.replace(/\/$/, "")}/skills`).catch(() => null),
+            fetch(`${apiUrl.replace(/\/$/, "")}/journey`).catch(() => null),
+            fetch(`${apiUrl.replace(/\/$/, "")}/admin/messages`, { credentials: "include" }).catch(() => null),
+            fetch(`${apiUrl.replace(/\/$/, "")}/services/demos`).catch(() => null),
+            fetch(`${apiUrl.replace(/\/$/, "")}/services/sub-categories`).catch(() => null),
+          ]);
 
         const newCounts: DashboardCounts = {
           projects: "—",
@@ -44,6 +48,7 @@ export default function AdminDashboardPage() {
           journey: "—",
           messages: "—",
           demos: "—",
+          subCategories: "—",
         };
 
         if (projRes && projRes.ok) {
@@ -80,6 +85,13 @@ export default function AdminDashboardPage() {
           const data = await demosRes.json().catch(() => null);
           if (Array.isArray(data)) {
             newCounts.demos = data.length;
+          }
+        }
+
+        if (subCatsRes && subCatsRes.ok) {
+          const data = await subCatsRes.json().catch(() => null);
+          if (Array.isArray(data)) {
+            newCounts.subCategories = data.length;
           }
         }
 
@@ -136,6 +148,13 @@ export default function AdminDashboardPage() {
       count: counts.demos,
       description: "Services showcase",
       href: "/admin/services/demos",
+      badge: "SERVICES",
+    },
+    {
+      title: "Sub-Categories",
+      count: counts.subCategories,
+      description: "Demo business types",
+      href: "/admin/services/sub-categories",
       badge: "SERVICES",
     },
   ];

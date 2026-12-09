@@ -6,6 +6,7 @@ import Skill from "../models/Skill";
 import Project from "../models/Project";
 import Journey from "../models/Journey";
 import ServiceSettings from "../models/ServiceSettings";
+import ServiceSubCategory from "../models/ServiceSubCategory";
 import ServiceDemo, {
   DEMO_PACKAGES,
   DEMO_CATEGORIES,
@@ -297,6 +298,51 @@ const FALLBACK_SERVICES = {
   contactUrl: "/contact",
 };
 
+const FALLBACK_SUB_CATEGORIES = [
+  {
+    slug: "salon",
+    name: "Salon",
+    description: "Salons & beauty studios",
+    imageUrl: "",
+    order: 1,
+  },
+  {
+    slug: "cafe",
+    name: "Cafe",
+    description: "Cafes, bakeries & restaurants",
+    imageUrl: "",
+    order: 2,
+  },
+  {
+    slug: "clinic",
+    name: "Clinic",
+    description: "Dental & medical clinics",
+    imageUrl: "",
+    order: 3,
+  },
+  {
+    slug: "gym",
+    name: "Gym",
+    description: "Gyms & fitness studios",
+    imageUrl: "",
+    order: 4,
+  },
+  {
+    slug: "coaching",
+    name: "Coaching",
+    description: "Coaching & IELTS institutes",
+    imageUrl: "",
+    order: 5,
+  },
+  {
+    slug: "furniture",
+    name: "Furniture",
+    description: "Furniture stores",
+    imageUrl: "",
+    order: 6,
+  },
+];
+
 // 1. GET /api/site
 router.get("/site", async (_req: Request, res: Response) => {
   try {
@@ -405,7 +451,24 @@ router.get("/services", async (_req: Request, res: Response) => {
   return res.status(200).json(FALLBACK_SERVICES);
 });
 
-// 7. GET /api/services/demos
+// 7. GET /api/services/sub-categories
+router.get("/services/sub-categories", async (_req: Request, res: Response) => {
+  try {
+    await connectWithTimeout();
+    const subCategories = await ServiceSubCategory.find()
+      .sort({ order: 1, createdAt: 1 })
+      .select("-__v")
+      .lean();
+    if (subCategories && subCategories.length > 0) {
+      return res.status(200).json(subCategories);
+    }
+  } catch (err) {
+    // Return default fallback when DB is unreachable or unseeded
+  }
+  return res.status(200).json(FALLBACK_SUB_CATEGORIES);
+});
+
+// 8. GET /api/services/demos
 router.get("/services/demos", async (req: Request, res: Response) => {
   const rawPackage = req.query.package;
   const rawCategory = req.query.category;
@@ -420,22 +483,41 @@ router.get("/services/demos", async (req: Request, res: Response) => {
     filter.package = pkg;
   }
 
+  let requestedCat: string | null = null;
   if (rawCategory !== undefined) {
-    const cat = typeof rawCategory === "string" ? rawCategory.trim() : "";
-    if (!(DEMO_CATEGORIES as readonly string[]).includes(cat)) {
+    const cat = typeof rawCategory === "string" ? rawCategory.trim().toLowerCase() : "";
+    if (!cat || !/^[a-z0-9-]+$/.test(cat)) {
       return res.status(400).json({ error: "Invalid category" });
     }
+    requestedCat = cat;
     filter.category = cat;
   }
 
   try {
     await connectWithTimeout();
+    if (requestedCat !== null) {
+      const totalSubCount = await ServiceSubCategory.countDocuments();
+      if (totalSubCount > 0) {
+        const exists = await ServiceSubCategory.exists({ slug: requestedCat });
+        if (!exists) {
+          return res.status(400).json({ error: "Invalid category" });
+        }
+      } else if (!(DEMO_CATEGORIES as readonly string[]).includes(requestedCat)) {
+        return res.status(400).json({ error: "Invalid category" });
+      }
+    }
     const demos = await ServiceDemo.find(filter)
       .sort({ order: 1 })
       .select("-__v")
       .lean();
     return res.status(200).json(demos || []);
   } catch (err) {
+    if (
+      requestedCat !== null &&
+      !(DEMO_CATEGORIES as readonly string[]).includes(requestedCat)
+    ) {
+      return res.status(400).json({ error: "Invalid category" });
+    }
     // Return empty array when DB is unreachable or empty (no fake/seeded demos)
     return res.status(200).json([]);
   }

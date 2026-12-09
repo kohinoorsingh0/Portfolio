@@ -847,12 +847,20 @@ export default function AdminServicesSettingsPage() {
           </p>
         </div>
 
-        <Link
-          href="/admin/services/demos"
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-full bg-coral hover:bg-[#E84E2E] text-white font-semibold text-sm transition-all duration-200 shadow-sm shrink-0 select-none"
-        >
-          Manage live demos →
-        </Link>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link
+            href="/admin/services/sub-categories"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-full border border-black/15 dark:border-white/15 bg-white dark:bg-[#121730] hover:border-royal dark:hover:border-lime text-ink dark:text-cream font-semibold text-sm transition-all duration-200 shadow-xs select-none"
+          >
+            Manage sub-categories →
+          </Link>
+          <Link
+            href="/admin/services/demos"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-full bg-coral hover:bg-[#E84E2E] text-white font-semibold text-sm transition-all duration-200 shadow-sm select-none"
+          >
+            Manage live demos →
+          </Link>
+        </div>
       </div>
 
       {/* Notifications */}

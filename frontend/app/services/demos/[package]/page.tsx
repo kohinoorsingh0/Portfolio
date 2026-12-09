@@ -3,8 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { constructMetadata, siteUrl } from "@/lib/seo";
-import { PACKAGES, SUB_CATEGORIES } from "@/lib/demoCategories";
-import { getServiceDemos } from "@/lib/api";
+import { PACKAGES } from "@/lib/demoCategories";
+import { getServiceDemos, getSubCategories } from "@/lib/api";
 import { optimizedImageUrl } from "@/lib/images";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +41,10 @@ export default async function PackageDemosPage({ params }: PageProps) {
     notFound();
   }
 
-  const demos = await getServiceDemos();
+  const [demos, subCategories] = await Promise.all([
+    getServiceDemos(),
+    getSubCategories(),
+  ]);
   const demosWithImages = demos
     .filter(
       (d) =>
@@ -94,14 +97,16 @@ export default async function PackageDemosPage({ params }: PageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="sr-only">Business Categories</h2>
 
-          {/* Sub-categories are fixed. Demos are added later from Admin (/admin/services/demos) — the demo websites themselves are built later, one by one. Do NOT seed demos. */}
+          {/* Sub-categories are managed from Admin (/admin/services/sub-categories) with fallback defaults — new categories appear automatically across every tier page. Do NOT seed demos. */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-            {SUB_CATEGORIES.map((sub, idx) => {
-              const matchedDemo =
-                demosWithImages.find(
-                  (d) => d.package === pkg.slug && d.category === sub.slug
-                ) || demosWithImages.find((d) => d.category === sub.slug);
-              const rawImg = matchedDemo?.imageUrl?.trim() || "";
+            {subCategories.map((sub, idx) => {
+              const subOwnImage = sub.imageUrl?.trim() || "";
+              const matchedDemo = subOwnImage
+                ? null
+                : demosWithImages.find(
+                    (d) => d.package === pkg.slug && d.category === sub.slug
+                  ) || demosWithImages.find((d) => d.category === sub.slug);
+              const rawImg = subOwnImage || matchedDemo?.imageUrl?.trim() || "";
               const imageSrc = rawImg ? optimizedImageUrl(rawImg) : "";
 
               return (
