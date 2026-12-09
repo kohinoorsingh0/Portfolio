@@ -5,6 +5,8 @@ import SiteSettings from "../models/SiteSettings";
 import Skill from "../models/Skill";
 import Project from "../models/Project";
 import Journey from "../models/Journey";
+import ServiceSettings from "../models/ServiceSettings";
+import ServiceDemo from "../models/ServiceDemo";
 import { publicGetRateLimiter } from "../middleware/rateLimit";
 
 const router = Router();
@@ -155,6 +157,87 @@ const FALLBACK_JOURNEY = [
   },
 ];
 
+const FALLBACK_SERVICES = {
+  heroEyebrow: "SERVICES",
+  heroTitle: "Your business deserves a real website.",
+  heroHighlightWord: "real",
+  heroSubtitle:
+    "A fast, modern website for your salon, cafe, clinic, gym or shop — customised with your business name, services and photos, live in 1–2 days.",
+  priceBadge: "$99 total",
+  includedTitle: "What's included",
+  includedItems: [
+    "Mobile-perfect design that looks great on phones",
+    "Your services and prices",
+    "WhatsApp and call buttons",
+    "Google Map to your shop",
+    "Booking / enquiry form",
+    "Fast loading",
+    "Your photos and branding",
+  ],
+  processTitle: "How it works",
+  processSteps: [
+    {
+      step: 1,
+      title: "DM me on Instagram",
+      description: "Tell me about your business.",
+    },
+    {
+      step: 2,
+      title: "Pick a demo you like",
+      description: "Choose any of the live demos below.",
+    },
+    {
+      step: 3,
+      title: "I customise it",
+      description: "Your name, services, prices, photos and timings.",
+    },
+    {
+      step: 4,
+      title: "You go live in 1–2 days",
+      description: "Your website, live on the internet.",
+    },
+  ],
+  pricingTitle: "Pricing",
+  pricingTotal: "$99 total",
+  pricingAdvance: "$50 advance via PayPal to start",
+  pricingOnDelivery: "$49 when your website is live",
+  pricingIncludes: ["1-page custom website", "2 revisions included"],
+  pricingDomainNote:
+    "Domain not included — bring your own domain, or ask me to help you get one.",
+  pricingLaunchNote: "$99 is the launch price for early clients.",
+  faqTitle: "Questions, answered",
+  faqs: [
+    {
+      question: "How do I pay?",
+      answer:
+        "$50 advance via PayPal to start, $49 when your website is live. PayPal protects your payment.",
+    },
+    {
+      question: "How long does it take?",
+      answer: "1–2 days after I have your details.",
+    },
+    {
+      question: "What do you need from me?",
+      answer:
+        "Your business name, services and prices, a few photos, and your WhatsApp number.",
+    },
+    {
+      question: "What if I don't like the design?",
+      answer:
+        "Two revisions are included — and if you want something completely different, I can build you a fully custom website.",
+    },
+    {
+      question: "Do I own the website?",
+      answer: "Yes — it is yours, with your business name and your content.",
+    },
+  ],
+  aboutLine: "Hi, I'm Kohinoor — a web developer from India.",
+  ctaTitle: "Ready for your website?",
+  ctaSubtitle: "DM @digital_kohinoor on Instagram to start.",
+  instagramUrl: "https://www.instagram.com/digital_kohinoor/",
+  contactUrl: "/contact",
+};
+
 // 1. GET /api/site
 router.get("/site", async (_req: Request, res: Response) => {
   try {
@@ -247,6 +330,35 @@ router.get("/journey", async (_req: Request, res: Response) => {
     // Return verified fallback
   }
   return res.status(200).json(FALLBACK_JOURNEY);
+});
+
+// 6. GET /api/services
+router.get("/services", async (_req: Request, res: Response) => {
+  try {
+    await connectWithTimeout();
+    const services = await ServiceSettings.findOne().select("-__v -_id").lean();
+    if (services) {
+      return res.status(200).json(services);
+    }
+  } catch (err) {
+    // Return verified fallback when DB is unreachable or unseeded
+  }
+  return res.status(200).json(FALLBACK_SERVICES);
+});
+
+// 7. GET /api/services/demos
+router.get("/services/demos", async (_req: Request, res: Response) => {
+  try {
+    await connectWithTimeout();
+    const demos = await ServiceDemo.find({ visible: true })
+      .sort({ order: 1 })
+      .select("-__v")
+      .lean();
+    return res.status(200).json(demos || []);
+  } catch (err) {
+    // Return empty array when DB is unreachable or empty (no fake/seeded demos)
+    return res.status(200).json([]);
+  }
 });
 
 export default router;
