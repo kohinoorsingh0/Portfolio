@@ -3,7 +3,28 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { SiteSettingsData } from "@/lib/api";
+
+const HERO_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const heroContainerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.08,
+    },
+  },
+};
+
+const heroItemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: HERO_EASE },
+  },
+};
 
 const defaultRoles = [
   "interface craftsman",
@@ -22,6 +43,26 @@ export default function Hero({ settings }: HeroProps) {
     : defaultRoles;
 
   const [roleIndex, setRoleIndex] = useState(0);
+  const [heroVisible, setHeroVisible] = useState(true);
+
+  useEffect(() => {
+    const isIntroPending =
+      document.documentElement.classList.contains("intro-pending");
+    if (!isIntroPending) {
+      setHeroVisible(true);
+      return;
+    }
+
+    setHeroVisible(false);
+    const onReveal = () => setHeroVisible(true);
+    window.addEventListener("ks-intro-reveal", onReveal);
+    const fallbackTimer = window.setTimeout(() => setHeroVisible(true), 2400);
+
+    return () => {
+      window.removeEventListener("ks-intro-reveal", onReveal);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -53,9 +94,17 @@ export default function Hero({ settings }: HeroProps) {
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-[1.18fr_0.82fr] items-center gap-10 lg:gap-12">
           {/* Left Column: Hero Text Content */}
-          <div className="flex flex-col items-start z-10">
+          <motion.div
+            className="flex flex-col items-start z-10"
+            variants={heroContainerVariants}
+            initial={false}
+            animate={heroVisible ? "visible" : "hidden"}
+          >
             {/* Green-dot pill: Available for internships & roles */}
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-[#182042] border border-[#E2DCF0] dark:border-white/10 shadow-[0_4px_16px_rgba(65,55,115,0.06)] dark:shadow-none mb-6">
+            <motion.div
+              variants={heroItemVariants}
+              className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-[#182042] border border-[#E2DCF0] dark:border-white/10 shadow-[0_4px_16px_rgba(65,55,115,0.06)] dark:shadow-none mb-6"
+            >
               <span className="relative flex h-2.5 w-2.5 items-center justify-center">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#42b883] opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#42b883]" />
@@ -63,20 +112,26 @@ export default function Hero({ settings }: HeroProps) {
               <span className="font-mono text-[11px] sm:text-xs font-semibold uppercase tracking-[0.06em] text-muted dark:text-[#A0A0B0]">
                 {availabilityText}
               </span>
-            </div>
+            </motion.div>
 
             {/* Eyebrow & Line */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4 min-h-[28px]">
+            <motion.div
+              variants={heroItemVariants}
+              className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4 min-h-[28px]"
+            >
               <span className="font-mono text-xs uppercase tracking-[0.08em] font-semibold text-muted dark:text-[#A0A0B0]">
                 HELLO, I&apos;M {settings?.name ? settings.name.toUpperCase() : "KOHINOOR SINGH"} —
               </span>
               <strong className="font-sans font-bold text-base sm:text-lg text-royal dark:text-[#7888FF]">
                 {roles[roleIndex]}
               </strong>
-            </div>
+            </motion.div>
 
             {/* Headline */}
-            <h1 className="text-[36px] xs:text-[40px] sm:text-[58px] md:text-[70px] lg:text-[84px] xl:text-[96px] font-black leading-[0.93] tracking-[-0.04em] text-ink dark:text-cream mb-6">
+            <motion.h1
+              variants={heroItemVariants}
+              className="text-[36px] xs:text-[40px] sm:text-[58px] md:text-[70px] lg:text-[84px] xl:text-[96px] font-black leading-[0.93] tracking-[-0.04em] text-ink dark:text-cream mb-6"
+            >
               {settings?.heroTitle && settings.heroTitle !== "I build fast, beautiful web products." ? (
                 // Custom headline from Admin Settings
                 (() => {
@@ -144,15 +199,21 @@ export default function Hero({ settings }: HeroProps) {
                   products.
                 </>
               )}
-            </h1>
+            </motion.h1>
 
             {/* Intro paragraph */}
-            <p className="text-muted dark:text-[#A8A8B8] text-base sm:text-lg max-w-[580px] leading-relaxed mb-8">
+            <motion.p
+              variants={heroItemVariants}
+              className="text-muted dark:text-[#A8A8B8] text-base sm:text-lg max-w-[580px] leading-relaxed mb-8"
+            >
               {introText}
-            </p>
+            </motion.p>
 
             {/* Action buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 w-full sm:w-auto">
+            <motion.div
+              variants={heroItemVariants}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 w-full sm:w-auto"
+            >
               <Link
                 href="/projects"
                 className="inline-flex items-center justify-center min-h-[48px] gap-2 px-6 sm:px-7 py-3.5 sm:py-4 rounded-full bg-ink text-cream hover:bg-ink/90 hover:shadow-[0_8px_0_#FF5C38] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] font-bold text-sm sm:text-base transition-all duration-200 dark:bg-cream dark:text-ink dark:hover:bg-white dark:hover:shadow-[0_8px_0_#FF5C38]"
@@ -171,11 +232,16 @@ export default function Hero({ settings }: HeroProps) {
                   →
                 </span>
               </Link>
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
 
           {/* Right Column: Arched Photo & Floating Stickers */}
-          <div className="relative w-full max-w-[300px] xs:max-w-[340px] sm:max-w-[420px] lg:max-w-[440px] mx-auto mt-6 lg:mt-0">
+          <motion.div
+            initial={false}
+            animate={heroVisible ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+            transition={{ duration: 0.65, delay: 0.16, ease: HERO_EASE }}
+            className="relative w-full max-w-[300px] xs:max-w-[340px] sm:max-w-[420px] lg:max-w-[440px] mx-auto mt-6 lg:mt-0"
+          >
             {/* Arched Photo Frame with Watercolor Portrait */}
             <div className="relative w-full h-[360px] xs:h-[400px] sm:h-[420px] lg:h-[540px] bg-white rounded-t-[160px] sm:rounded-t-[220px] rounded-b-[24px] sm:rounded-b-[32px] overflow-hidden shadow-[12px_12px_0_#E9E5FF] sm:shadow-[16px_16px_0_#E9E5FF] dark:shadow-[12px_12px_0_#182046] sm:dark:shadow-[16px_16px_0_#182046] rotate-[1.5deg] hover:rotate-0 transition-transform duration-500 border border-[#DDD6FE] dark:border-white/10 group">
               <Image
@@ -236,7 +302,7 @@ export default function Hero({ settings }: HeroProps) {
                 ✦
               </span>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

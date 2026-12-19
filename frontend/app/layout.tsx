@@ -4,6 +4,7 @@ import { constructMetadata, websiteJsonLd } from "@/lib/seo";
 import Navbar from "@/components/layout/Navbar";
 import CtaBanner from "@/components/layout/CtaBanner";
 import Footer from "@/components/layout/Footer";
+import LoadingIntro from "@/components/LoadingIntro";
 import "./globals.css";
 
 const inter = Inter({
@@ -71,7 +72,7 @@ export default function RootLayout({
         {/* Anti-FOUC Theme Script: Auto Day/Night with local time + manual override */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var stored=localStorage.getItem('theme');var isDark=false;if(stored==='dark'){isDark=true;}else if(stored==='light'){isDark=false;}else{var h=new Date().getHours();if(!isNaN(h)){isDark=(h<6||h>=18);}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){isDark=true;}}if(isDark){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`,
+            __html: `(function(){try{var stored=localStorage.getItem('theme');var isDark=false;if(stored==='dark'){isDark=true;}else if(stored==='light'){isDark=false;}else{var h=new Date().getHours();if(!isNaN(h)){isDark=(h<6||h>=18);}else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches){isDark=true;}}if(isDark){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}if(!window.location.pathname.startsWith('/admin')){var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduced&&!sessionStorage.getItem('ks_intro_seen')){document.documentElement.classList.add('intro-pending');}}}catch(e){}})();`,
           }}
         />
         {/* JSON-LD Person Schema */}
@@ -97,6 +98,7 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
+        <LoadingIntro />
         <Navbar />
         <main id="main-content" className="flex-1 pt-24 sm:pt-28">{children}</main>
         <CtaBanner />

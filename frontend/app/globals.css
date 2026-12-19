@@ -82,6 +82,15 @@ html.dark body {
   color: var(--color-cream);
 }
 
+/* Lock scroll and keep pre-hydration intro curtain hidden unless intro-pending */
+html.intro-pending body {
+  overflow: hidden;
+}
+
+html:not(.intro-pending) #ks-loading-intro:not([data-active="true"]) {
+  display: none;
+}
+
 /* Headlines: Inter 800/900 tracking-tight */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-sans);
