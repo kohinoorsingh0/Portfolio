@@ -56,7 +56,7 @@ export default function Hero({ settings }: HeroProps) {
     setHeroVisible(false);
     const onReveal = () => setHeroVisible(true);
     window.addEventListener("ks-intro-reveal", onReveal);
-    const fallbackTimer = window.setTimeout(() => setHeroVisible(true), 2400);
+    const fallbackTimer = window.setTimeout(() => setHeroVisible(true), 4900);
 
     return () => {
       window.removeEventListener("ks-intro-reveal", onReveal);
