@@ -8,7 +8,7 @@ export const metadata: Metadata = constructMetadata({
   description:
     "A collection of product stories spanning interface craft, full-stack systems, and the details that make software feel considered.",
   canonicalUrl: `${siteUrl}/projects`,
-  image: "/images/og-image.png",
+  image: "/og-preview.jpg",
 });
 
 export default async function ProjectsPage() {

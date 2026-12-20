@@ -9,7 +9,7 @@ export const metadata: Metadata = constructMetadata({
   description:
     "Have a good idea? I'd love to hear it. Get in touch with Kohinoor Singh for internships, junior roles, or collaborative projects.",
   canonicalUrl: `${siteUrl}/contact`,
-  image: "/images/og-image.png",
+  image: "/og-preview.jpg",
 });
 
 export default async function ContactPage() {

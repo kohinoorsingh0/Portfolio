@@ -14,7 +14,7 @@ export const metadata: Metadata = constructMetadata({
   description:
     "A fast, professional website for your small business — customised with your name, services and photos, live in 1–2 days. $99 total: $50 advance via PayPal, $49 on delivery.",
   canonicalUrl: `${siteUrl}/services`,
-  image: "/images/og-image.png",
+  image: "/og-preview.jpg",
 });
 
 export default async function ServicesPage() {

@@ -22,7 +22,7 @@ export async function generateMetadata({
   }
 
   const desc = project.shortDescription || project.longDescription || "";
-  const image = project.imageUrl || "/images/og-image.png";
+  const image = project.imageUrl || "/og-preview.jpg";
 
   return constructMetadata({
     title: `${project.title} — Case Study`,

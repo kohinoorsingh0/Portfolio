@@ -8,7 +8,7 @@ export const metadata: Metadata = constructMetadata({
   description:
     "Learning by doing. Growing by sharing. The coursework, code reviews, and small wins shaping the developer I'm becoming.",
   canonicalUrl: `${siteUrl}/journey`,
-  image: "/images/og-image.png",
+  image: "/og-preview.jpg",
 });
 
 const principles = [

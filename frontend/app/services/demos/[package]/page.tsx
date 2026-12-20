@@ -29,7 +29,7 @@ export async function generateMetadata({
     title: `${pkg.name} Website Demos`,
     description: `Browse ${pkg.name.toLowerCase()} website demos by business type — salons, cafes, clinics, gyms, coaching and furniture — pick one and I'll customise it with your details.`,
     canonicalUrl: `${siteUrl}/services/demos/${pkg.slug}`,
-    image: "/images/og-image.png",
+    image: "/og-preview.jpg",
   });
 }
 

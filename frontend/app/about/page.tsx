@@ -11,7 +11,7 @@ export const metadata: Metadata = constructMetadata({
   description:
     "The person behind the pixels: a product-minded developer who believes the best digital work feels both beautiful and dependable.",
   canonicalUrl: `${siteUrl}/about`,
-  image: "/images/og-image.png",
+  image: "/og-preview.jpg",
 });
 
 export default async function AboutPage() {

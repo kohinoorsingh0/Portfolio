@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 
 export const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://kohinoorsingh.netlify.app";
 
 export const siteConfig = {
   name: "Kohinoor Singh",
-  title: "Kohinoor Singh — Full-Stack Developer",
+  title: "Kohinoor Singh — Full-Stack Web Developer",
   description:
-    "Kohinoor Singh is a Full-Stack Developer based in Karnal, India. BCA student available for internships & junior roles, specializing in React, TypeScript, Next.js, Node.js, Express, and MongoDB.",
+    "I build premium websites for local businesses with WhatsApp ordering. Free demo first, starting ₹2,999.",
   url: siteUrl,
-  ogImage: `${siteUrl}/images/og-image.png`,
+  ogImage: `${siteUrl}/og-preview.jpg`,
   links: {
     github: "https://github.com/kohinoorsingh0",
     linkedin: "https://www.linkedin.com/in/kohinoor-singh-5137b9413/",
@@ -257,6 +257,16 @@ export function constructMetadata({
   canonicalUrl?: string;
   noIndex?: boolean;
 } = {}): Metadata {
+  const resolvedImage = image.startsWith("http") ? image : `${siteUrl}${image}`;
+  const lowerImage = resolvedImage.toLowerCase().split("?")[0];
+  const imageType = lowerImage.endsWith(".jpg") || lowerImage.endsWith(".jpeg")
+    ? "image/jpeg"
+    : lowerImage.endsWith(".png")
+      ? "image/png"
+      : lowerImage.endsWith(".webp")
+        ? "image/webp"
+        : undefined;
+
   return {
     metadataBase: new URL(siteUrl),
     title: {
@@ -282,10 +292,13 @@ export function constructMetadata({
       type: "website",
       images: [
         {
-          url: image.startsWith("http") ? image : `${siteUrl}${image}`,
+          url: resolvedImage,
           width: 1200,
           height: 630,
-          alt: `${title} — Kohinoor Singh`,
+          ...(imageType ? { type: imageType } : {}),
+          alt: title.includes("Kohinoor Singh")
+            ? title
+            : `${title} — Kohinoor Singh`,
         },
       ],
     },
@@ -293,7 +306,7 @@ export function constructMetadata({
       card: "summary_large_image",
       title,
       description,
-      images: [image.startsWith("http") ? image : `${siteUrl}${image}`],
+      images: [resolvedImage],
     },
     robots: {
       index: !noIndex,
