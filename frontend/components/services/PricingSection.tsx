@@ -80,11 +80,14 @@ export default function PricingSection({ settings }: PricingSectionProps) {
                 ? [...(tier.features || []), ...intlExtras]
                 : tier.features || [];
 
+            const whatsappHref = `https://wa.me/919350666578?text=${encodeURIComponent(
+              `Hi Kohinoor, I want to start with the ${tier.name} website plan.`
+            )}`;
+
             return (
-              <Link
+              <article
                 key={`${tierSlug}-${idx}`}
-                href={`/services/demos/${tierSlug}`}
-                className="group rounded-[24px] p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 cursor-pointer focus-visible:outline-2 focus-visible:outline-royal dark:focus-visible:outline-lime bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/15 dark:border-white/15 shadow-[0_10px_28px_rgba(20,18,31,0.05)] dark:shadow-none hover:-translate-y-1.5 hover:shadow-[0_16px_36px_rgba(20,18,31,0.12)] dark:hover:shadow-[0_16px_36px_rgba(0,0,0,0.4)]"
+                className="group rounded-[24px] p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 bg-[#FFFBF2] dark:bg-[#151C3B] border border-black/15 dark:border-white/15 shadow-[0_10px_28px_rgba(20,18,31,0.05)] dark:shadow-none hover:-translate-y-1.5 hover:shadow-[0_16px_36px_rgba(20,18,31,0.12)] dark:hover:shadow-[0_16px_36px_rgba(0,0,0,0.4)]"
               >
                 <div>
                   {/* Header + Popular Badge */}
@@ -147,14 +150,26 @@ export default function PricingSection({ settings }: PricingSectionProps) {
                   </ul>
                 </div>
 
-                {/* View Demos Link Label (part of the card Link) */}
-                <div className="pt-4 mt-auto border-t border-black/10 dark:border-white/10 flex items-center justify-between min-h-[44px]">
-                  <span className="inline-flex items-center gap-2 font-bold text-sm sm:text-base text-royal dark:text-lime group-hover:gap-3 transition-all duration-200">
+                {/* Card Actions: Start on WhatsApp (prefilled plan) + View demos */}
+                <div className="pt-4 mt-auto border-t border-black/10 dark:border-white/10 flex flex-col gap-2.5">
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center min-h-[44px] gap-2 px-5 py-2.5 rounded-full bg-coral hover:bg-coral-hover text-white font-bold text-sm transition-all duration-200 shadow-xs hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-royal dark:focus-visible:outline-lime"
+                  >
+                    <span>Start on WhatsApp</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                  <Link
+                    href={`/services/demos/${tierSlug}`}
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] font-bold text-sm text-royal dark:text-lime hover:gap-3 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-royal dark:focus-visible:outline-lime rounded-full"
+                  >
                     <span>View demos</span>
                     <span aria-hidden="true">→</span>
-                  </span>
+                  </Link>
                 </div>
-              </Link>
+              </article>
             );
           })}
         </div>

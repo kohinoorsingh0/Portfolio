@@ -144,7 +144,7 @@ export default function DemoFilterGrid({
               description={demo.description}
               liveUrl={demo.liveUrl}
               featured={demo.featured}
-              imageUrl={demo.imageUrl}
+              imageUrl={demo.desktopImage || demo.imageUrl}
             />
           ))}
         </div>

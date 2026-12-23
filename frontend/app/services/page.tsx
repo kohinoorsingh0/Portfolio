@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { constructMetadata, siteUrl, servicesFaqJsonLd } from "@/lib/seo";
-import { getServicesSettings, getServiceDemos } from "@/lib/api";
+import { getServicesSettings, getServiceDemos, getSubCategories } from "@/lib/api";
 import ServicesHero from "@/components/services/ServicesHero";
 import ServicesIncluded from "@/components/services/ServicesIncluded";
 import ServicesProcess from "@/components/services/ServicesProcess";
@@ -18,9 +18,10 @@ export const metadata: Metadata = constructMetadata({
 });
 
 export default async function ServicesPage() {
-  const [settings, demos] = await Promise.all([
+  const [settings, demos, subCategories] = await Promise.all([
     getServicesSettings(),
     getServiceDemos(),
+    getSubCategories(),
   ]);
 
   return (
@@ -33,7 +34,7 @@ export default async function ServicesPage() {
         }}
       />
       <ServicesHero settings={settings} />
-      <DemosGallery demos={demos} />
+      <DemosGallery demos={demos} subCategories={subCategories} />
       <ServicesIncluded
         title={settings.includedTitle}
         items={settings.includedItems}

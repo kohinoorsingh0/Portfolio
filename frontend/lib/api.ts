@@ -134,6 +134,9 @@ export interface ServiceDemoData {
   description: string;
   liveUrl: string;
   imageUrl?: string;
+  desktopImage?: string;
+  tabletImage?: string;
+  mobileImage?: string;
   order: number;
   featured: boolean;
   visible?: boolean;

@@ -20,6 +20,9 @@ export interface ServiceDemoItem {
   description: string;
   liveUrl: string;
   imageUrl?: string;
+  desktopImage?: string;
+  tabletImage?: string;
+  mobileImage?: string;
   order: number;
   featured: boolean;
   visible: boolean;
@@ -35,6 +38,9 @@ interface DemoFormState {
   description: string;
   liveUrl: string;
   imageUrl: string;
+  desktopImage: string;
+  tabletImage: string;
+  mobileImage: string;
   order: number;
   featured: boolean;
   visible: boolean;
@@ -48,11 +54,38 @@ const DEFAULT_FORM: DemoFormState = {
   description: "",
   liveUrl: "",
   imageUrl: "",
+  desktopImage: "",
+  tabletImage: "",
+  mobileImage: "",
   order: 1,
   featured: false,
   visible: true,
   showInGallery: true,
 };
+
+type DemoImageField = "desktopImage" | "tabletImage" | "mobileImage" | "imageUrl";
+
+const DEVICE_UPLOAD_FIELDS: Array<{
+  field: DemoImageField;
+  label: string;
+  placeholder: string;
+}> = [
+  {
+    field: "desktopImage",
+    label: "Desktop",
+    placeholder: "https://res.cloudinary.com/.../desktop.webp",
+  },
+  {
+    field: "tabletImage",
+    label: "Tablet",
+    placeholder: "https://res.cloudinary.com/.../tablet.webp",
+  },
+  {
+    field: "mobileImage",
+    label: "Mobile",
+    placeholder: "https://res.cloudinary.com/.../mobile.webp",
+  },
+];
 
 export default function AdminServiceDemosPage() {
   const [demos, setDemos] = useState<ServiceDemoItem[]>([]);
@@ -73,7 +106,9 @@ export default function AdminServiceDemosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDemo, setEditingDemo] = useState<ServiceDemoItem | null>(null);
   const [formData, setFormData] = useState<DemoFormState>(DEFAULT_FORM);
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingField, setUploadingField] = useState<DemoImageField | null>(
+    null
+  );
 
   // Delete confirmation dialog state
   const [deletingDemo, setDeletingDemo] = useState<ServiceDemoItem | null>(
@@ -128,6 +163,9 @@ export default function AdminServiceDemosPage() {
       description: "",
       liveUrl: "",
       imageUrl: "",
+      desktopImage: "",
+      tabletImage: "",
+      mobileImage: "",
       order: maxOrder + 1,
       featured: false,
       visible: true,
@@ -148,6 +186,9 @@ export default function AdminServiceDemosPage() {
       description: demo.description || "",
       liveUrl: demo.liveUrl,
       imageUrl: demo.imageUrl || "",
+      desktopImage: demo.desktopImage || "",
+      tabletImage: demo.tabletImage || "",
+      mobileImage: demo.mobileImage || "",
       order: demo.order,
       featured: Boolean(demo.featured),
       visible: demo.visible !== false,
@@ -159,7 +200,10 @@ export default function AdminServiceDemosPage() {
     setIsModalOpen(true);
   };
 
-  const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleImageFileChange = async (
+    field: DemoImageField,
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -176,7 +220,7 @@ export default function AdminServiceDemosPage() {
       return;
     }
 
-    setUploadingImage(true);
+    setUploadingField(field);
     setModalError(null);
     setModalErrorDetails([]);
 
@@ -197,14 +241,14 @@ export default function AdminServiceDemosPage() {
 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok && data.url) {
-        setFormData((prev) => ({ ...prev, imageUrl: data.url }));
+        setFormData((prev) => ({ ...prev, [field]: data.url }));
       } else {
         setModalError(data.error || "Failed to upload screenshot image.");
       }
     } catch {
       setModalError("Network error uploading screenshot image.");
     } finally {
-      setUploadingImage(false);
+      setUploadingField(null);
       e.target.value = "";
     }
   };
@@ -238,6 +282,9 @@ export default function AdminServiceDemosPage() {
             description: demo.description || "",
             liveUrl: demo.liveUrl,
             imageUrl: demo.imageUrl || "",
+            desktopImage: demo.desktopImage || "",
+            tabletImage: demo.tabletImage || "",
+            mobileImage: demo.mobileImage || "",
             order: demo.order,
             featured: Boolean(demo.featured),
             visible: updatedVisible,
@@ -300,6 +347,9 @@ export default function AdminServiceDemosPage() {
             description: demo.description || "",
             liveUrl: demo.liveUrl,
             imageUrl: demo.imageUrl || "",
+            desktopImage: demo.desktopImage || "",
+            tabletImage: demo.tabletImage || "",
+            mobileImage: demo.mobileImage || "",
             order: demo.order,
             featured: Boolean(demo.featured),
             visible: demo.visible !== false,
@@ -352,6 +402,9 @@ export default function AdminServiceDemosPage() {
     const trimmedDescription = formData.description.trim();
     const trimmedLiveUrl = formData.liveUrl.trim();
     const trimmedImageUrl = formData.imageUrl.trim();
+    const trimmedDesktopImage = formData.desktopImage.trim();
+    const trimmedTabletImage = formData.tabletImage.trim();
+    const trimmedMobileImage = formData.mobileImage.trim();
 
     if (!trimmedTitle) {
       setModalError("Title is required.");
@@ -380,19 +433,26 @@ export default function AdminServiceDemosPage() {
       return;
     }
 
-    if (trimmedImageUrl) {
-      try {
-        const parsedImage = new URL(trimmedImageUrl);
-        if (
-          parsedImage.protocol !== "http:" &&
-          parsedImage.protocol !== "https:"
-        ) {
-          setModalError("Image URL must be a valid http:// or https:// URL.");
+    for (const [label, urlVal] of [
+      ["Desktop image URL", trimmedDesktopImage],
+      ["Tablet image URL", trimmedTabletImage],
+      ["Mobile image URL", trimmedMobileImage],
+      ["Fallback screenshot URL", trimmedImageUrl],
+    ] as const) {
+      if (urlVal) {
+        try {
+          const parsedImage = new URL(urlVal);
+          if (
+            parsedImage.protocol !== "http:" &&
+            parsedImage.protocol !== "https:"
+          ) {
+            setModalError(`${label} must be a valid http:// or https:// URL.`);
+            return;
+          }
+        } catch {
+          setModalError(`${label} must be a valid http:// or https:// URL.`);
           return;
         }
-      } catch {
-        setModalError("Image URL must be a valid http:// or https:// URL.");
-        return;
       }
     }
 
@@ -405,6 +465,9 @@ export default function AdminServiceDemosPage() {
       description: trimmedDescription,
       liveUrl: trimmedLiveUrl,
       imageUrl: trimmedImageUrl,
+      desktopImage: trimmedDesktopImage,
+      tabletImage: trimmedTabletImage,
+      mobileImage: trimmedMobileImage,
       order: Number.isFinite(Number(formData.order))
         ? Math.trunc(Number(formData.order))
         : 0,
@@ -439,6 +502,9 @@ export default function AdminServiceDemosPage() {
           ...data.demo,
           package: data.demo?.package || payload.package,
           imageUrl: data.demo?.imageUrl ?? payload.imageUrl,
+          desktopImage: data.demo?.desktopImage ?? payload.desktopImage,
+          tabletImage: data.demo?.tabletImage ?? payload.tabletImage,
+          mobileImage: data.demo?.mobileImage ?? payload.mobileImage,
           showInGallery: data.demo?.showInGallery ?? payload.showInGallery,
         };
         if (editingDemo) {
@@ -530,10 +596,7 @@ export default function AdminServiceDemosPage() {
     const total = demos.length;
     const featured = demos.filter((d) => d.featured).length;
     const galleryCount = demos.filter(
-      (d) =>
-        d.visible !== false &&
-        d.showInGallery !== false &&
-        Boolean(d.imageUrl && d.imageUrl.trim())
+      (d) => d.visible !== false && d.showInGallery !== false
     ).length;
     const visibleCount = demos.filter((d) => d.visible).length;
     const hiddenCount = total - visibleCount;
@@ -761,10 +824,19 @@ export default function AdminServiceDemosPage() {
 
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
-                        {demo.imageUrl && (
+                        {(demo.desktopImage ||
+                          demo.imageUrl ||
+                          demo.tabletImage ||
+                          demo.mobileImage) && (
                           <div className="relative w-16 aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
                             <Image
-                              src={demo.imageUrl}
+                              src={
+                                demo.desktopImage ||
+                                demo.imageUrl ||
+                                demo.tabletImage ||
+                                demo.mobileImage ||
+                                ""
+                              }
                               alt={`${demo.title} screenshot`}
                               fill
                               sizes="64px"
@@ -810,23 +882,6 @@ export default function AdminServiceDemosPage() {
                       >
                         {demo.liveUrl}
                       </a>
-                    </td>
-
-                    <td className="py-4 px-5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleGallery(demo)}
-                        className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-full font-mono text-xs font-medium border transition-colors select-none cursor-pointer ${
-                          demo.showInGallery !== false
-                            ? "bg-lime/25 dark:bg-lime/15 text-ink dark:text-lime border-lime/60"
-                            : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700"
-                        }`}
-                        title="Click to toggle gallery visibility"
-                      >
-                        {demo.showInGallery !== false
-                          ? "In gallery"
-                          : "Not in gallery"}
-                      </button>
                     </td>
 
                     <td className="py-4 px-5 text-center">
@@ -908,10 +963,19 @@ export default function AdminServiceDemosPage() {
               <div key={demo._id} className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    {demo.imageUrl && (
+                    {(demo.desktopImage ||
+                      demo.imageUrl ||
+                      demo.tabletImage ||
+                      demo.mobileImage) && (
                       <div className="relative w-16 aspect-[16/10] rounded-lg overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
                         <Image
-                          src={demo.imageUrl}
+                          src={
+                            demo.desktopImage ||
+                            demo.imageUrl ||
+                            demo.tabletImage ||
+                            demo.mobileImage ||
+                            ""
+                          }
                           alt={`${demo.title} screenshot`}
                           fill
                           sizes="64px"
@@ -1188,61 +1252,96 @@ export default function AdminServiceDemosPage() {
                 </span>
               </div>
 
-              {/* Screenshot image */}
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="field-demo-imageUrl"
-                  className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
-                >
-                  Screenshot image
-                </label>
+              {/* Device Screenshots: Desktop / Tablet / Mobile + Legacy fallback */}
+              <div className="space-y-4">
+                {DEVICE_UPLOAD_FIELDS.map(({ field, label, placeholder }) => {
+                  const val = formData[field];
+                  const isUploadingThis = uploadingField === field;
 
-                {formData.imageUrl && (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative w-40 aspect-[16/10] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
-                      <Image
-                        src={formData.imageUrl}
-                        alt="Demo screenshot preview"
-                        fill
-                        sizes="160px"
-                        className="object-cover"
-                        unoptimized
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setFormData((prev) => ({ ...prev, imageUrl: "" }))
-                      }
-                      className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                  return (
+                    <div
+                      key={field}
+                      className="flex flex-col gap-2 p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-[#0B0F24] border border-black/10 dark:border-white/10"
                     >
-                      Remove image
-                    </button>
-                  </div>
-                )}
+                      <label
+                        htmlFor={`field-demo-${field}`}
+                        className="font-mono text-xs uppercase tracking-wider font-semibold text-ink dark:text-cream"
+                      >
+                        {label}
+                      </label>
 
-                <div className="flex flex-col gap-1.5">
-                  <input
-                    id="field-demo-imageFile"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={uploadingImage}
-                    onChange={handleImageFileChange}
-                    className="w-full text-base file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ink file:text-cream dark:file:bg-cream dark:file:text-ink hover:file:opacity-90 text-muted dark:text-[#A8A8B8] cursor-pointer disabled:opacity-60"
-                  />
-                  <span className="font-mono text-[11px] text-muted dark:text-[#A8A8B8]">
-                    {uploadingImage
-                      ? "Uploading screenshot..."
-                      : "JPG, PNG, or WEBP (max 5MB)"}
-                  </span>
-                </div>
+                      {val && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <div className="relative w-36 aspect-[16/10] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 bg-black/5 shrink-0">
+                            <Image
+                              src={val}
+                              alt={`${label} preview`}
+                              fill
+                              sizes="144px"
+                              className="object-cover"
+                              unoptimized
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFormData((prev) => ({ ...prev, [field]: "" }))
+                            }
+                            className="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/60 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                          >
+                            Remove image
+                          </button>
+                        </div>
+                      )}
 
+                      <div className="flex flex-col gap-1.5">
+                        <input
+                          id={`field-demo-${field}-file`}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={uploadingField !== null}
+                          onChange={(e) => handleImageFileChange(field, e)}
+                          className="w-full text-base file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-ink file:text-cream dark:file:bg-cream dark:file:text-ink hover:file:opacity-90 text-muted dark:text-[#A8A8B8] cursor-pointer disabled:opacity-60"
+                        />
+                        <span className="font-mono text-[11px] text-muted dark:text-[#A8A8B8]">
+                          {isUploadingThis
+                            ? `Uploading ${label.toLowerCase()} screenshot...`
+                            : "JPG, PNG, or WEBP (max 5MB)"}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col gap-1">
+                        <label
+                          htmlFor={`field-demo-${field}`}
+                          className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
+                        >
+                          or paste {label.toLowerCase()} URL
+                        </label>
+                        <input
+                          id={`field-demo-${field}`}
+                          type="url"
+                          value={val}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              [field]: e.target.value,
+                            }))
+                          }
+                          placeholder={placeholder}
+                          className="w-full px-4 py-3 text-base rounded-xl bg-white dark:bg-[#121730] border border-black/15 dark:border-white/15 text-ink dark:text-cream focus:outline-none focus:ring-2 focus:ring-royal"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Fallback screenshot URL (kept for backward compatibility) */}
                 <div className="flex flex-col gap-1">
                   <label
                     htmlFor="field-demo-imageUrl"
                     className="font-mono text-[11px] uppercase tracking-wider text-muted dark:text-[#A8A8B8]"
                   >
-                    or paste image URL
+                    Legacy fallback screenshot URL (optional)
                   </label>
                   <input
                     id="field-demo-imageUrl"
@@ -1384,7 +1483,7 @@ export default function AdminServiceDemosPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || uploadingField !== null}
                   className="min-h-[44px] px-6 py-2.5 rounded-full bg-coral hover:bg-[#E84E2E] text-white text-sm font-semibold transition-all shadow-sm active:scale-95 disabled:opacity-50 select-none cursor-pointer"
                 >
                   {saving

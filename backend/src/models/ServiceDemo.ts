@@ -26,6 +26,14 @@ const isValidHttpUrl = (val: string): boolean => {
   }
 };
 
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .default("")
+  .refine((val) => val === "" || isValidHttpUrl(val), {
+    message: "Image URL must be a valid http:// or https:// URL",
+  });
+
 // package = pricing tier (the category). category = business type (the sub-category). Both are fixed enums so the URL slugs always match a real page.
 export const serviceDemoZodSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
@@ -52,13 +60,10 @@ export const serviceDemoZodSchema = z.object({
     .refine(isValidHttpUrl, {
       message: "Live URL must be a valid http:// or https:// URL",
     }),
-  imageUrl: z
-    .string()
-    .trim()
-    .default("")
-    .refine((val) => val === "" || isValidHttpUrl(val), {
-      message: "Image URL must be a valid http:// or https:// URL",
-    }),
+  imageUrl: optionalHttpUrlSchema,
+  desktopImage: optionalHttpUrlSchema,
+  tabletImage: optionalHttpUrlSchema,
+  mobileImage: optionalHttpUrlSchema,
   // showInGallery = appears in the "Our work" gallery on /services. featured = sorts first + badge. visible = hidden everywhere. Three separate switches.
   order: z.number().int("Order must be an integer").default(0),
   featured: z.boolean().default(false),
@@ -105,6 +110,21 @@ const serviceDemoSchema = new Schema<IServiceDemoDocument>(
       trim: true,
     },
     imageUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    desktopImage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    tabletImage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    mobileImage: {
       type: String,
       default: "",
       trim: true,
