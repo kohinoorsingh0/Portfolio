@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useRef, useState, type FormEvent, type ChangeEvent } from "react";
 import { API_BASE_URL } from "@/lib/api";
 
 interface FormState {
@@ -15,6 +15,13 @@ interface FormErrors {
   message?: string;
 }
 
+// Matches backend Zod v3 z.string().email() regex exactly
+const ZOD_EMAIL_REGEX =
+  /^(?!\.)(?!.*\.\.)([A-Z0-9_'+\-\.]*)[A-Z0-9_+-]@([A-Z0-9][A-Z0-9\-]*\.)+[A-Z]{2,}$/i;
+
+const SUBMIT_TIMEOUT_MS = 30000;
+const WHATSAPP_URL = "https://wa.me/919350666578";
+
 export default function ContactForm() {
   const [formData, setFormData] = useState<FormState>({
     name: "",
@@ -24,25 +31,36 @@ export default function ContactForm() {
   const [honeypot, setHoneypot] = useState("");
 
   const [errors, setErrors] = useState<FormErrors>({});
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "submitting" | "success" | "error"
+  >("idle");
   const [serverMessage, setServerMessage] = useState<string | null>(null);
+  const [showWhatsappFallback, setShowWhatsappFallback] = useState(false);
+
+  const submittingRef = useRef(false);
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {};
+    const trimmedName = formData.name.trim();
+    const trimmedEmail = formData.email.trim();
+    const trimmedMessage = formData.message.trim();
 
-    if (!formData.name.trim()) {
+    if (!trimmedName) {
       newErrors.name = "Please enter your name.";
+    } else if (trimmedName.length > 100) {
+      newErrors.name = "Name cannot exceed 100 characters.";
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!formData.email.trim()) {
+    if (!trimmedEmail) {
       newErrors.email = "Please enter your email address.";
-    } else if (!emailRegex.test(formData.email.trim())) {
+    } else if (!ZOD_EMAIL_REGEX.test(trimmedEmail)) {
       newErrors.email = "Please enter a valid email address.";
     }
 
-    if (!formData.message.trim()) {
+    if (!trimmedMessage) {
       newErrors.message = "Please tell me about your idea.";
+    } else if (trimmedMessage.length > 5000) {
+      newErrors.message = "Message cannot exceed 5000 characters.";
     }
 
     setErrors(newErrors);
@@ -51,21 +69,34 @@ export default function ContactForm() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const isValid = validate();
 
-    if (!isValid) {
-      setStatus("error");
-      setServerMessage("Please complete each field with a valid email.");
+    if (submittingRef.current || status === "submitting") {
       return;
     }
 
+    const isValid = validate();
+    if (!isValid) {
+      setStatus("idle");
+      setServerMessage(null);
+      setShowWhatsappFallback(false);
+      return;
+    }
+
+    submittingRef.current = true;
     setStatus("submitting");
     setServerMessage(null);
+    setShowWhatsappFallback(false);
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => {
+      controller.abort();
+    }, SUBMIT_TIMEOUT_MS);
 
     try {
       const res = await fetch(`${API_BASE_URL}/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           name: formData.name.trim(),
           email: formData.email.trim(),
@@ -76,9 +107,10 @@ export default function ContactForm() {
 
       const data = await res.json().catch(() => ({}));
 
-      if (res.status === 200 || res.status === 201 || data.ok || data.success) {
+      if (res.ok && data.success !== false) {
         setStatus("success");
-        setServerMessage("Thanks — I'll reply within 24 hours.");
+        setServerMessage("Message sent. I will reply soon.");
+        setShowWhatsappFallback(false);
         setFormData({ name: "", email: "", message: "" });
         setHoneypot("");
         setErrors({});
@@ -88,24 +120,27 @@ export default function ContactForm() {
           data.error ||
             "Too many contact submissions. Please try again after 1 hour."
         );
+        setShowWhatsappFallback(true);
       } else if (res.status === 400) {
         setStatus("error");
         setServerMessage(
           data.message ||
             data.error ||
-            "Validation failed. Please verify your name, email, and message."
+            "Validation failed. Please check your details."
         );
+        setShowWhatsappFallback(true);
       } else {
         setStatus("error");
-        setServerMessage(
-          data.error || data.message || "Unable to send message. Please try again."
-        );
+        setServerMessage(null);
+        setShowWhatsappFallback(true);
       }
     } catch {
       setStatus("error");
-      setServerMessage(
-        "Network error connecting to backend. Please check your connection or reach out via email."
-      );
+      setServerMessage(null);
+      setShowWhatsappFallback(true);
+    } finally {
+      window.clearTimeout(timeoutId);
+      submittingRef.current = false;
     }
   };
 
@@ -115,13 +150,13 @@ export default function ContactForm() {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
 
-    // Clear field-specific error on change
     if (errors[name as keyof FormErrors]) {
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
-    if (status === "error") {
+    if (status === "error" || status === "success") {
       setStatus("idle");
       setServerMessage(null);
+      setShowWhatsappFallback(false);
     }
   };
 
@@ -242,16 +277,37 @@ export default function ContactForm() {
       </div>
 
       {/* Status Messages */}
-      {status === "error" && serverMessage && (
-        <div className="mt-4 p-3 rounded-lg bg-red-100 dark:bg-red-950/60 border border-red-300 dark:border-red-800">
-          <p className="font-mono text-xs font-semibold text-red-700 dark:text-red-400">
-            {serverMessage}
-          </p>
+      {status === "error" && (serverMessage || showWhatsappFallback) && (
+        <div
+          role="alert"
+          className="mt-4 p-3.5 rounded-lg bg-red-100 dark:bg-red-950/60 border border-red-300 dark:border-red-800 space-y-1.5"
+        >
+          {serverMessage && (
+            <p className="font-mono text-xs font-semibold text-red-700 dark:text-red-400">
+              {serverMessage}
+            </p>
+          )}
+          {showWhatsappFallback && (
+            <p className="font-mono text-xs font-semibold text-red-700 dark:text-red-400">
+              Something went wrong. WhatsApp me instead:{" "}
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-bold hover:text-red-900 dark:hover:text-red-200 focus-visible:outline-2 focus-visible:outline-royal rounded-xs"
+              >
+                9350666578
+              </a>
+            </p>
+          )}
         </div>
       )}
 
       {status === "success" && serverMessage && (
-        <div className="mt-4 p-3 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800">
+        <div
+          role="status"
+          className="mt-4 p-3.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800"
+        >
           <p className="font-mono text-xs font-semibold text-emerald-800 dark:text-emerald-300">
             ✓ {serverMessage}
           </p>

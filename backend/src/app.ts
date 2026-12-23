@@ -14,6 +14,7 @@ import adminServicesRoutes from "./routes/adminServices";
 import { adminRateLimiter } from "./middleware/rateLimit";
 
 const app = express();
+app.set("trust proxy", 1);
 
 const configuredOrigins = (process.env.FRONTEND_URL || "http://localhost:3000")
   .split(",")

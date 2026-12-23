@@ -14,8 +14,8 @@ const router = Router();
 
 let lastConnectAttempt = 0;
 
-// Helper to connect to MongoDB with a short timeout and cooldown
-const connectWithTimeout = async (ms = 1500): Promise<void> => {
+// Helper to connect to MongoDB with a timeout and retry cooldown
+const connectWithTimeout = async (ms = 6000): Promise<void> => {
   if (mongoose.connection.readyState === 1) {
     return;
   }
@@ -140,20 +140,19 @@ router.post(
       });
     }
 
-    // 2. Try Nodemailer notification (secondary — failures never affect the client response)
-    try {
-      await sendContactNotification({
-        name,
-        email,
-        message,
-        ip,
-      });
-    } catch (mailErr) {
+    // 2. Fire Nodemailer notification in the background so slow/blocked SMTP never hangs the response
+    void sendContactNotification({
+      name,
+      email,
+      message,
+      ip,
+    }).catch((mailErr) => {
       // Never expose SMTP errors to the client
       console.error("[contact] Mail notification error:", mailErr);
-    }
+    });
 
     return res.status(200).json({
+      ok: true,
       success: true,
       message: "Message received successfully. Thank you for reaching out!",
       id: savedId,

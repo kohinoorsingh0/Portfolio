@@ -26,6 +26,9 @@ export const sendContactNotification = async ({
   try {
     const transporter = nodemailer.createTransport({
       service: "gmail",
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
       auth: {
         user: smtpUser,
         pass: smtpPass,
